@@ -1,0 +1,132 @@
+/* Public Candidate Registration Form - scoped styles
+   (react-datepicker theming, applied through the `jaf-calendar` class) */
+
+.jaf-root .react-datepicker-wrapper {
+  display: block;
+  width: 100%;
+}
+
+.jaf-root .react-datepicker__input-container {
+  display: block;
+}
+
+.jaf-calendar.react-datepicker {
+  font-family: inherit;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+  overflow: hidden;
+}
+
+.jaf-calendar .react-datepicker__header {
+  background: #f4f8fc;
+  border-bottom: 1px solid #e2e8f0;
+  padding-top: 10px;
+}
+
+.jaf-calendar .react-datepicker__current-month,
+.jaf-calendar .react-datepicker-year-header,
+.jaf-calendar .react-datepicker__day-name {
+  color: #134a78;
+  font-weight: 600;
+}
+
+.jaf-calendar .react-datepicker__year-select,
+.jaf-calendar .react-datepicker__month-select {
+  padding: 3px 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  font-size: 0.8rem;
+  margin: 0 2px;
+}
+
+.jaf-calendar .react-datepicker__day,
+.jaf-calendar .react-datepicker__month-text {
+  border-radius: 8px;
+}
+
+.jaf-calendar .react-datepicker__day:hover,
+.jaf-calendar .react-datepicker__month-text:hover {
+  background: #e6f0f9;
+}
+
+.jaf-calendar .react-datepicker__day--selected,
+.jaf-calendar .react-datepicker__day--keyboard-selected,
+.jaf-calendar .react-datepicker__month--selected,
+.jaf-calendar .react-datepicker__month-text--keyboard-selected {
+  background: #1a5d96;
+  color: #fff;
+}
+
+.jaf-calendar .react-datepicker__day--selected:hover,
+.jaf-calendar .react-datepicker__month--selected:hover {
+  background: #134a78;
+}
+
+.jaf-calendar .react-datepicker__day--today {
+  font-weight: 700;
+  color: #ee6c2a;
+}
+
+.jaf-calendar .react-datepicker__day--selected.react-datepicker__day--today {
+  color: #fff;
+}
+
+.jaf-calendar .react-datepicker__day--disabled {
+  color: #cbd5e1;
+}
+
+/* Clear (x) button inside the date input */
+.jaf-root .react-datepicker__close-icon {
+  right: 6px;
+}
+
+.jaf-root .react-datepicker__close-icon::after {
+  background-color: #94a3b8;
+  color: #fff;
+  font-size: 14px;
+  height: 18px;
+  width: 18px;
+  line-height: 18px;
+  padding: 0;
+}
+
+.jaf-root .react-datepicker__close-icon:hover::after {
+  background-color: #1a5d96;
+}
+
+/* Touch-friendly sizing inside the mobile portal view */
+@media (max-width: 639px) {
+  .jaf-calendar .react-datepicker__day,
+  .jaf-calendar .react-datepicker__day-name {
+    width: 2.2rem;
+    line-height: 2.2rem;
+  }
+
+  .jaf-calendar .react-datepicker__month-text {
+    padding: 0.55rem 0;
+  }
+}
+
+@keyframes jaf-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.jaf-fade-in {
+  animation: jaf-fade-in 0.25s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jaf-fade-in {
+    animation: none;
+  }
+}

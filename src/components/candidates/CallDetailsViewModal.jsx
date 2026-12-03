@@ -70,6 +70,23 @@ const CallDetailsViewModal = ({ call, onClose, onTryCall }) => {
     return formatLongDate(date);
   };
 
+  const formatMonthYear = (date) => {
+    if (!isValidDate(date)) return "-";
+    return new Date(date).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+  };
+
+  const formatEmploymentPeriod = (from, to, isPresent) => {
+    const start = formatMonthYear(from);
+    if (start === "-") return "-";
+    return `${start} – ${isPresent ? "Present" : formatMonthYear(to)}`;
+  };
+
+  const formatRupees = (value) => {
+    const digits = String(value ?? "").replace(/\D/g, "");
+    if (!digits) return "Not Specified";
+    return `₹ ${Number(digits).toLocaleString("en-IN")}`;
+  };
+
   // Helper function to get status color
   const getStatusColorClass = (status) => {
     switch(status) {
@@ -180,33 +197,81 @@ const formatCallHistory = (callDurationHistory) => {
   
   if (!call) return null;
 
+  const jobApp = call.jobApplication;
+  const primaryJob = jobApp?.primaryEmployment;
+  const additionalJobs = jobApp?.additionalExperiences || [];
+  const showJobApplicationBlock =
+    call.source === "Job Application Form" ||
+    jobApp?.about ||
+    jobApp?.currentlyWorking ||
+    primaryJob?.company ||
+    additionalJobs.length > 0;
+
   // Define all view fields in a flat array
   const viewFields = [
+    { label: "Candidate ID", key: "candidateId", value: call._id, show: () => call._id },
     { label: "Candidate Name", key: "customerName", value: call.name },
     { label: "Phone Number", key: "phoneNumber", value: call.mobileNo },
     { label: "WhatsApp Number", key: "whatsappNumber", value: call.whatsappNo},
+    { label: "Email", key: "email", value: call.email, show: () => call.email },
+    { label: "Father's Name", key: "fatherName", value: call.fatherName, show: () => call.fatherName },
+    {
+      label: "Date of Birth",
+      key: "dateOfBirth",
+      value: safeFormatDate(call.dateOfBirth),
+      show: () => call.dateOfBirth,
+    },
     { label: "Source", key: "source", value: call.source, show: () => call.source },
     { label: "Gender", key: "gender", value: call.gender },
     { label: "Experience", key: "experience", value: call.experience },
     { label: "Job Interested In", key: "jobInterestedIn", value: call.jobInterestedIn || "Not Specified" },
     { label: "State", key: "state", value: call.state },
     { label: "City", key: "city", value: call.city || "Not Specified" },
-    { label: "Locality", key: "locality", value: call.locality || "Not Specified", show: () => call.city?.toLowerCase() === "indore" },
+    { label: "Locality", key: "locality", value: call.locality || "Not Specified", show: () => call.locality },
     { label: "Qualification", key: "qualification", value: call.qualification || "Not Specified" },
-    { label: "Course", key: "course", value: call.course || "Not Specified" },
+    {
+      label: "Course",
+      key: "course",
+      value: call.customCourse || call.course || "Not Specified",
+    },
     { label: "Completion Status", key: "completionStatus", value: call.completionStatus || "Not Specified" },
+    {
+      label: "Expected Completion Year",
+      key: "pursuingIn",
+      value: call.pursuingIn || "Not Specified",
+      show: () => call.completionStatus === "Pursuing" && call.pursuingIn,
+    },
     { label: "Completion Year", key: "completionYear", value: call.completionYear || "Not Specified", show: () => call.completionYear && call.completionYear !== "-" },
     { label: "Passing Year", key: "passingYear", value: call.passingYear, show: () => call.passingYear && call.passingYear !== "-" },
     { label: "Current Salary", key: "currentSalary", value: call.currentSalary ? `₹${call.currentSalary}` : "Not Specified" },
     { label: "Expected Salary", key: "salaryExpectations", value: call.salaryExpectation ? `₹${call.salaryExpectation}` : "Not Specified" },
     { label: "Current Department", key: "currentDepartment", value: call.currentDepartment || call.customCurrentDepartment || "Not Specified" },
     { label: "Current Profile", key: "currentProfile", value: call.currentProfile || "Not Specified" },
-    { label: "Profile", key: "company", value: call.companyProfile || call.customCompanyProfile, show: () => call.companyProfile || call.customCompanyProfile },
+    { label: "Company (latest role)", key: "company", value: call.companyProfile || call.customCompanyProfile || "Not Specified", show: () => call.companyProfile || call.customCompanyProfile },
+    { label: "Designation (latest role)", key: "designationLatest", value: call.currentProfile || "Not Specified", show: () => call.currentProfile },
+    {
+      label: "Currently Working",
+      key: "currentlyWorking",
+      value: jobApp?.currentlyWorking,
+      show: () => jobApp?.currentlyWorking,
+    },
     { label: "Communication Level", key: "levelOfCommunication", value: call.communication },
     { label: "Notice Period", key: "noticePeriod", value: call.noticePeriod || "Not Specified", show: () => call.noticePeriod && call.noticePeriod !== "-" },
     { label: "Shift Preference", key: "shiftPreference", value: call.shift },
     { label: "Relocation", key: "relocation", value: call.relocation, show: () => call.relocation },
     { label: "Work Mode", key: "workMode", value: call.workMode, show: () => call.workMode },
+    {
+      label: "About (Job Application)",
+      key: "jobApplicationAbout",
+      value: jobApp?.about,
+      show: () => jobApp?.about,
+    },
+    {
+      label: "Application Submitted",
+      key: "jobApplicationSubmittedAt",
+      value: jobApp?.submittedAt ? formatLongDateAndTime(jobApp.submittedAt) : "Not Specified",
+      show: () => jobApp?.submittedAt,
+    },
     { label: "Call Date", key: "callDate", value: call.createdAt ? formatLongDate(call.createdAt) : "Not Specified" },
     { label: "Time Spent", key: "timeSpent", value: getTotalCallDuration(call.employeeCallHistory) },
     { label: "Call Status", key: "callStatus", value: call.callStatus, isStatus: true },
@@ -319,6 +384,76 @@ const formatCallHistory = (callDurationHistory) => {
               })}
             </div>
           </div>
+
+          {showJobApplicationBlock && (
+            <div className="rounded-xl p-5 shadow-lg border bg-[#f4f8fc] border-[#cfe1f2] dark:bg-gray-800 dark:border-gray-700 mb-6">
+              <h3 className="text-lg font-semibold mb-4 text-[#134a78] dark:text-[#e2692c]">
+                Work experience (public job application)
+              </h3>
+              {primaryJob?.company && (
+                <div className="mb-4 rounded-lg border border-slate-200 bg-white p-4 dark:border-gray-600 dark:bg-gray-900/40">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    {jobApp?.currentlyWorking === "Yes" ? "Current employment" : "Last employment"}
+                  </p>
+                  <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div>
+                      <dt className="text-xs text-gray-500">Company</dt>
+                      <dd className="text-sm font-medium text-gray-900 dark:text-white">{primaryJob.company}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-gray-500">Designation</dt>
+                      <dd className="text-sm font-medium text-gray-900 dark:text-white">
+                        {primaryJob.designation || call.currentProfile || "—"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-gray-500">Salary</dt>
+                      <dd className="text-sm font-medium text-gray-900 dark:text-white">
+                        {formatRupees(primaryJob.salary || call.currentSalary)}
+                      </dd>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <dt className="text-xs text-gray-500">Duration</dt>
+                      <dd className="text-sm font-medium text-gray-900 dark:text-white">
+                        {formatEmploymentPeriod(primaryJob.from, primaryJob.to, primaryJob.isPresent)}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+              )}
+
+              {additionalJobs.length > 0 && (
+                <div className="space-y-3">
+                  <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Previous experience</p>
+                  {additionalJobs.map((exp, index) => (
+                    <div
+                      key={`${exp.company}-${index}`}
+                      className="rounded-lg border border-slate-200 bg-white p-4 dark:border-gray-600 dark:bg-gray-900/40"
+                    >
+                      <p className="text-xs font-semibold text-slate-500">Record {index + 1}</p>
+                      <dl className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <div>
+                          <dt className="text-xs text-gray-500">Company</dt>
+                          <dd className="text-sm font-medium">{exp.company || "—"}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-gray-500">Salary</dt>
+                          <dd className="text-sm font-medium">{formatRupees(exp.salary)}</dd>
+                        </div>
+                        <div className="sm:col-span-2">
+                          <dt className="text-xs text-gray-500">Duration</dt>
+                          <dd className="text-sm font-medium">
+                            {formatEmploymentPeriod(exp.from, exp.to, false)}
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {call.callSummary && call.callSummary.length > 0 && (
             <>
               <div className="rounded-xl p-5 shadow-lg border bg-gray-50 border-gray-200 dark:bg-gray-800 dark:border-gray-700 mb-6">

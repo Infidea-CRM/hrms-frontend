@@ -106,7 +106,7 @@ const JobApplicationHero = () => (
       <div className="jaf-fade-in mt-6 rounded-2xl border border-white/20 bg-white p-4 text-slate-700 shadow-xl shadow-[#0f2d4a]/25 sm:mt-7 sm:p-6">
         <p className="text-sm leading-relaxed sm:text-[0.95rem]">
           Thank you for showing interest in job opportunities through Infidea{" "}
-          <span aria-hidden="true">🧡💙</span>
+         
         </p>
         <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-[0.95rem]">
           To help us understand your profile better, please fill out this form. Once we receive your

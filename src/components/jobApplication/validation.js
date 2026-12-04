@@ -33,7 +33,7 @@ const validatePersonal = (d) => {
   const nameErr = validateName(d.fullName, "Full name", true);
   if (nameErr) e.fullName = nameErr;
 
-  const fatherErr = validateName(d.fatherName, "Father's name", false);
+  const fatherErr = validateName(d.fatherName, "Father's name", true);
   if (fatherErr) e.fatherName = fatherErr;
 
   const mobileErr = validateMobile(d.mobile, "Primary contact number");
@@ -46,15 +46,16 @@ const validatePersonal = (d) => {
     if (waErr) e.whatsapp = waErr;
   }
 
-  if (!isBlank(d.email) && !EMAIL_RE.test(d.email.trim())) {
+  if (isBlank(d.email)) e.email = "Email ID is required";
+  else if (!EMAIL_RE.test(d.email.trim())) {
     e.email = "Enter a valid email address";
   }
 
-  if (d.dob) {
-    if (d.dob.getTime() > Date.now()) e.dob = "Date of birth cannot be in the future";
-  }
+  if (!d.dob) e.dob = "Date of birth is required";
+  else if (d.dob.getTime() > Date.now()) e.dob = "Date of birth cannot be in the future";
 
-  if (d.gender === OTHER && isBlank(d.genderOther)) {
+  if (isBlank(d.gender)) e.gender = "Please select your gender";
+  else if (d.gender === OTHER && isBlank(d.genderOther)) {
     e.genderOther = "Please specify your gender";
   }
 

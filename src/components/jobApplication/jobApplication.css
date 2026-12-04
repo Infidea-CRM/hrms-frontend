@@ -1,6 +1,31 @@
 /* Public Candidate Registration Form - scoped styles
    (react-datepicker theming, applied through the `jaf-calendar` class) */
 
+.jaf-root {
+  font-family: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "kern" 1, "liga" 1;
+}
+
+/* Field labels: slightly smaller & lighter; values read clearer */
+.jaf-root .jaf-field-label {
+  margin-bottom: 0.375rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #475569;
+}
+
+.jaf-root .jaf-field-control {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: #1e293b;
+}
+
+.jaf-root .jaf-field-control::placeholder {
+  font-weight: 400;
+  color: #94a3b8;
+}
+
 .jaf-root .react-datepicker-wrapper {
   display: block;
   width: 100%;

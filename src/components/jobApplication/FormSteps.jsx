@@ -51,7 +51,7 @@ export const PersonalStep = ({ data, update, bind }) => {
       <TextField
         {...bind("fatherName")}
         label="Father's Name"
-        showOptionalLabel={false}
+        required
         placeholder="Enter your father's name"
         maxLength={80}
       />
@@ -100,6 +100,7 @@ export const PersonalStep = ({ data, update, bind }) => {
       <TextField
         {...bind("email")}
         label="Email ID"
+        required
         type="email"
         inputMode="email"
         placeholder="name@example.com"
@@ -109,12 +110,14 @@ export const PersonalStep = ({ data, update, bind }) => {
       <DateField
         {...bind("dob")}
         label="Date of Birth"
+        required
         withDropdowns
         maxDate={new Date()}
       />
 
       <DropdownWithOther
         label="Gender"
+        required
         options={GENDER_OPTIONS}
         select={bind("gender", { clears: ["genderOther"] })}
         other={bind("genderOther")}

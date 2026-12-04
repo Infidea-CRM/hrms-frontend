@@ -61,9 +61,9 @@ const JobApplicationHero = () => (
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white p-1.5 shadow-lg sm:h-14 sm:w-14">
             <img src={logo} alt="Infidea" className="h-full w-full object-contain" />
           </span>
-          <p className="text-left text-xs font-medium uppercase tracking-wider text-white/70 sm:text-sm">
-            Official registration
-          </p>
+          <h1 className="text-2xl text-white font-semibold leading-tight tracking-tight sm:text-3xl lg:text-[2rem]">
+           Job Application Form
+        </h1>
         </div>
 
         <nav
@@ -91,10 +91,8 @@ const JobApplicationHero = () => (
 
       {/* Title & tagline */}
       <div className="mt-6 text-center sm:mt-8 sm:text-left">
-        <h1 className="text-2xl font-bold leading-tight tracking-tight sm:text-3xl lg:text-[2rem]">
-          Infidea – Job Application Form
-        </h1>
-        <p className="mt-2 text-base font-semibold leading-snug text-white sm:text-lg">
+           
+        <p className="mt-2 text-base font-medium leading-snug text-white sm:text-lg">
           More than jobs, we share opportunities &amp; hope{" "}
           <span aria-hidden="true" className="inline-block">
             ❤️

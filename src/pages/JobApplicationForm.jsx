@@ -257,7 +257,7 @@ const JobApplicationForm = () => {
                     <p className="text-xs font-semibold uppercase tracking-wide text-[#ee6c2a]">
                       Step {step + 1} of {STEPS.length}
                     </p>
-                    <h2 className="text-lg font-bold text-slate-900 sm:text-xl" tabIndex={-1}>
+                    <h2 className="text-lg font-semibold text-slate-900 sm:text-xl" tabIndex={-1}>
                       {stepMeta.title}
                     </h2>
                     <p className="mt-0.5 text-sm text-slate-500">

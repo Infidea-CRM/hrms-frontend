@@ -29,7 +29,7 @@ export const useIsMobile = (breakpoint = 640) => {
 /* --------------------------------- Styling --------------------------------- */
 
 const inputBase =
-  "block w-full h-12 sm:h-11 rounded-xl border bg-white px-3.5 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 " +
+  "jaf-field-control block w-full h-12 sm:h-11 rounded-xl border bg-white px-3.5 text-base sm:text-sm " +
   "shadow-sm transition-colors duration-150 focus:outline-none focus:ring-2 " +
   "disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 disabled:shadow-none";
 
@@ -47,7 +47,7 @@ export const FieldShell = ({
   id,
   label,
   required,
-  showOptionalLabel = true,
+  showOptionalLabel = false,
   hint,
   error,
   className,
@@ -57,7 +57,7 @@ export const FieldShell = ({
     {label && (
       <label
         htmlFor={id}
-        className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-semibold text-slate-700"
+        className="jaf-field-label flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
       >
         <span className="min-w-0 break-words">{label}</span>
         {required ? (
@@ -363,7 +363,7 @@ export const ChoiceGroup = ({ id, label, required, error, value, onChange, optio
             aria-checked={active}
             onClick={() => onChange(o.value)}
             className={cx(
-              "flex h-12 sm:h-11 items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a5d96]/40",
+              "jaf-field-control flex h-12 sm:h-11 items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a5d96]/40",
               active
                 ? "border-[#1a5d96] bg-[#1a5d96] text-white shadow-md"
                 : error

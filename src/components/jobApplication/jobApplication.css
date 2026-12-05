@@ -122,6 +122,32 @@
   background-color: #1a5d96;
 }
 
+/* Full-screen portal on mobile — above sticky form footer (z-30) */
+.react-datepicker__portal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 10050 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 1rem !important;
+  background: rgba(15, 23, 42, 0.45) !important;
+}
+
+.react-datepicker__portal .react-datepicker {
+  font-family: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  max-width: min(100%, 22rem);
+}
+
+.jaf-datepicker-popper {
+  z-index: 10040 !important;
+}
+
+.jaf-root .react-datepicker__input-container input {
+  min-height: 3rem;
+  touch-action: manipulation;
+}
+
 /* Touch-friendly sizing inside the mobile portal view */
 @media (max-width: 639px) {
   .jaf-calendar .react-datepicker__day,

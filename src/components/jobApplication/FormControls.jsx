@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { FiAlertCircle, FiCalendar, FiCheck, FiChevronDown } from "react-icons/fi";
@@ -264,14 +264,36 @@ export const DateField = ({
   className,
 }) => {
   const isMobile = useIsMobile();
+  const pickerRef = useRef(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+
+  const blockManualDateTyping = (e) => {
+    if (e.key === "Tab" || e.key === "Escape" || e.key === "Enter") return;
+    e.preventDefault();
+  };
+
+  const openOnMobile = () => {
+    if (!isMobile || disabled) return;
+    setCalendarOpen(true);
+    pickerRef.current?.setOpen?.(true);
+  };
+
+  const closeCalendar = () => setCalendarOpen(false);
 
   return (
     <FieldShell id={id} label={label} required={required} hint={hint} error={error} className={className}>
       <div className="relative">
         <DatePicker
+          ref={pickerRef}
           id={id}
           selected={value}
-          onChange={(date) => onChange(date || null)}
+          open={isMobile ? calendarOpen : undefined}
+          onChange={(date) => {
+            onChange(date || null);
+            if (isMobile && date) closeCalendar();
+          }}
+          onSelect={() => isMobile && closeCalendar()}
+          onClickOutside={closeCalendar}
           onBlur={onBlur}
           dateFormat={monthYear ? "MMM yyyy" : "dd/MM/yyyy"}
           showMonthYearPicker={monthYear}
@@ -283,15 +305,23 @@ export const DateField = ({
           minDate={minDate}
           maxDate={maxDate}
           placeholderText={placeholder || (monthYear ? "MMM YYYY" : "DD/MM/YYYY")}
-          autoComplete="off"
+          autoComplete="bday"
           disabled={disabled}
           isClearable={!!value && !disabled}
           withPortal={isMobile}
-          readOnly={isMobile}
+          shouldCloseOnSelect
+          onInputClick={openOnMobile}
+          onKeyDown={blockManualDateTyping}
+          popperClassName="jaf-datepicker-popper"
           calendarClassName="jaf-calendar"
           ariaInvalid={error ? "true" : undefined}
           ariaDescribedBy={describedBy(id, error, hint)}
-          className={cx(inputBase, stateClass(error), "pr-10")}
+          className={cx(
+            inputBase,
+            stateClass(error),
+            "pr-10",
+            isMobile && "cursor-pointer caret-transparent"
+          )}
         />
         {!value && (
           <FiCalendar

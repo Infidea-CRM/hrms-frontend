@@ -233,7 +233,7 @@ const JobApplicationForm = () => {
       <main className="relative mx-auto max-w-4xl px-3 pb-28 pt-4 sm:px-4 sm:pb-12 sm:pt-6">
         <div
           ref={cardRef}
-          className="scroll-mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-[#134a78]/10"
+          className="scroll-mt-4 overflow-visible rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-[#134a78]/10"
         >
           <div className="h-1.5 bg-gradient-to-r from-[#1a5d96] via-[#4a90c8] to-[#ee6c2a]" />
 

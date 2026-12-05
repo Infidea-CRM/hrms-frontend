@@ -1687,18 +1687,19 @@ const CallDetails = () => {
             </div>
           ) : (
             <>
-              {/* Select All Checkbox - Above Cards */}
-              <div className="mb-4 flex items-center gap-2">
-                <input 
-                  type="checkbox" 
-                  checked={selectAll}
-                  onChange={handleSelectAll}
-                  className="form-checkbox h-5 w-5 text-blue-600 dark:text-blue-400 cursor-pointer" 
-                />
-                <span className="text-sm text-gray-700 dark:text-gray-300">
-                  Select All ({selectedCandidates.length} selected)
-                </span>
-              </div>
+              {isAdmin && (
+                <div className="mb-4 flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={selectAll}
+                    onChange={handleSelectAll}
+                    className="form-checkbox h-5 w-5 text-blue-600 dark:text-blue-400 cursor-pointer"
+                  />
+                  <span className="text-sm text-gray-700 dark:text-gray-300">
+                    Select All ({selectedCandidates.length} selected)
+                  </span>
+                </div>
+              )}
 
               {/* Cards Grid */}
               <div className="w-full max-w-full overflow-x-hidden">

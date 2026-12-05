@@ -6,8 +6,8 @@ const config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["Open Sans", "sans-serif"],
-        serif: ["Inter", ...defaultTheme.fontFamily.sans],
+        sans: ["Montserrat", ...defaultTheme.fontFamily.sans],
+        serif: ["Montserrat", ...defaultTheme.fontFamily.sans],
       },
       boxShadow: {
         bottom:

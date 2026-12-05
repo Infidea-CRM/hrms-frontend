@@ -1,10 +1,46 @@
-import {  FaPhoneAlt, FaWhatsapp, FaUnlock, FaBookmark } from "react-icons/fa";
-import { MdInfo, MdLocationOn, MdWork, MdSchool, MdAccessTime } from "react-icons/md";
+import { useState } from "react";
+import {
+  FaPhoneAlt,
+  FaWhatsapp,
+  FaUnlock,
+  FaMale,
+  FaFemale,
+  FaRupeeSign,
+} from "react-icons/fa";
+import {
+  MdLocationOn,
+  MdSchool,
+  MdWorkOutline,
+  MdTrackChanges,
+  MdLaptopMac,
+  MdEventAvailable,
+  MdPersonOutline,
+  MdTranslate,
+  MdSchedule,
+  MdSwapHoriz,
+  MdSave,
+  MdExpandMore,
+  MdExpandLess,
+  MdAccessTime,
+  MdHistory,
+  MdVisibility,
+  MdContentCopy,
+  MdPhoneInTalk,
+  MdDescription,
+} from "react-icons/md";
 import { CopyOutlined } from "@ant-design/icons";
 import { formatLongDateAndTime } from "@/utils/dateFormatter";
 import { getStatusColorClass } from "@/utils/optionsData";
 import { copySingleCandidate } from "@/utils/copyUtils";
+import { notifySuccess, notifyError } from "@/utils/toast";
 import "./CandidatesCard.css";
+
+// A value is "present" only if it is a non-empty, non-placeholder string
+const hasValue = (v) => {
+  if (v === null || v === undefined) return false;
+  const s = String(v).trim();
+  return s !== "" && s !== "-" && s !== "--";
+};
 
 const CandidatesCard = ({
   candidates,
@@ -16,379 +52,525 @@ const CandidatesCard = ({
   onUnlockDuplicacy,
   isAdmin = false,
 }) => {
-  // Use a wrapper function that handles null/undefined status values
+  const [expandedSummaries, setExpandedSummaries] = useState({});
+
   const getStatusColor = (status) => {
     if (!status) return "bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300";
     return getStatusColorClass(status);
   };
 
-  // Calculate total call duration from call history
   const getTotalCallDuration = (employeeCallHistory) => {
     if (!employeeCallHistory || employeeCallHistory.length === 0) return "No call made yet";
-    
+
     const totalMinutes = employeeCallHistory.reduce((total, call) => {
-      // Handle duration as string number (e.g., "5") or number
       let minutes = 0;
-      if (typeof call.duration === 'string') {
-        // If it's a string, try to parse it (could be "5" or "5 minutes")
-        const parsed = parseInt(call.duration.split(' ')[0]);
-        minutes = isNaN(parsed) ? 0 : parsed;
-      } else if (typeof call.duration === 'number') {
+      if (typeof call.duration === "string") {
+        const parsed = parseInt(call.duration.split(" ")[0], 10);
+        minutes = Number.isNaN(parsed) ? 0 : parsed;
+      } else if (typeof call.duration === "number") {
         minutes = call.duration;
       }
       return total + minutes;
     }, 0);
-    
+
     if (totalMinutes === 0) return "No call made yet";
     return totalMinutes <= 1 ? `${totalMinutes} minute` : `${totalMinutes} minutes`;
   };
 
-  // Format individual call history for tooltip
   const formatCallHistory = (employeeCallHistory) => {
     if (!employeeCallHistory || employeeCallHistory.length === 0) return "No call history";
-    
+
     const sortedHistory = [...employeeCallHistory].sort((a, b) => {
       const dateA = a.date ? new Date(a.date) : new Date(0);
       const dateB = b.date ? new Date(b.date) : new Date(0);
       return dateB - dateA;
     });
-    
-    return sortedHistory.map((call, index) => {
-      let durationText = '0 minutes';
-      if (typeof call.duration === 'string') {
-        const parsed = parseInt(call.duration.split(' ')[0]);
-        const minutes = isNaN(parsed) ? 0 : parsed;
-        durationText = minutes <= 1 ? `${minutes} minute` : `${minutes} minutes`;
-      } else if (typeof call.duration === 'number') {
-        durationText = call.duration <= 1 ? `${call.duration} minute` : `${call.duration} minutes`;
-      }
-      const dateText = call.date ? formatLongDateAndTime(call.date) : 'Date not available';
-      return `Call ${sortedHistory.length - index}: ${durationText} (${dateText})`;
-    }).join('\n');
-  };
 
-  // Get call summary text - properly handle objects or arrays
-  const getCallSummaryText = (callSummary) => {
-    if (!callSummary) return "No summary";
-    
-    // If it's an array, extract and join the summaries
-    if (Array.isArray(callSummary)) {
-      const summaries = callSummary.map(item => {
-        if (typeof item === 'object' && item.summary) {
-          return item.summary;
+    return sortedHistory
+      .map((call, index) => {
+        let durationText = "0 minutes";
+        if (typeof call.duration === "string") {
+          const parsed = parseInt(call.duration.split(" ")[0], 10);
+          const minutes = Number.isNaN(parsed) ? 0 : parsed;
+          durationText = minutes <= 1 ? `${minutes} minute` : `${minutes} minutes`;
+        } else if (typeof call.duration === "number") {
+          durationText =
+            call.duration <= 1 ? `${call.duration} minute` : `${call.duration} minutes`;
         }
-        return typeof item === 'string' ? item : '';
-      }).filter(Boolean);
-      
-      return summaries.length > 0 ? summaries.join(', ') : "No summary";
-    }
-    
-    // If it's an object with a summary property
-    if (typeof callSummary === 'object' && callSummary.summary) {
-      return callSummary?.summary;
-    }
-    
-    // If it's a string, use it directly
-    if (typeof callSummary === 'string') {
-    return callSummary;
-    }
-    
-    // Fallback
-    return "No summary";
+        const dateText = call.date ? formatLongDateAndTime(call.date) : "Date not available";
+        return `Call ${sortedHistory.length - index}: ${durationText} (${dateText})`;
+      })
+      .join("\n");
   };
 
-  // Copy candidate name, phone number, and WhatsApp number to clipboard (uses reusable utility)
+  const getCallSummaryItems = (callSummary) => {
+    if (!callSummary) return [];
+
+    let items = [];
+    if (Array.isArray(callSummary)) {
+      items = callSummary.map((item) => {
+        if (typeof item === "object" && item?.summary) return item.summary;
+        return typeof item === "string" ? item : "";
+      });
+    } else if (typeof callSummary === "object" && callSummary.summary) {
+      items = [callSummary.summary];
+    } else if (typeof callSummary === "string") {
+      items = [callSummary];
+    }
+
+    return items.filter(hasValue);
+  };
+
   const handleCopyCandidateData = (e, candidate) => {
-    copySingleCandidate(candidate, {
-      nameField: 'name',
-      mobileField: 'mobileNo',
-      whatsappField: 'whatsappNo'
-    }, e);
+    copySingleCandidate(
+      candidate,
+      {
+        nameField: "name",
+        mobileField: "mobileNo",
+        whatsappField: "whatsappNo",
+      },
+      e
+    );
   };
 
-  // Get initials from name
+  const handleCopyField = async (e, text, label) => {
+    e.stopPropagation();
+    if (!hasValue(text)) {
+      notifyError(`No ${label} to copy`);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(String(text));
+      notifySuccess(`${label} copied`);
+    } catch {
+      notifyError("Copy failed");
+    }
+  };
+
   const getInitials = (name) => {
     if (!name) return "?";
     const nameParts = name.trim().split(/\s+/);
     if (nameParts.length >= 2) {
-      // If name has multiple parts, take first letter of first and last name
       return (nameParts[0][0] + nameParts[nameParts.length - 1][0]).toUpperCase();
-    } else if (nameParts.length === 1) {
-      // If only one part, take first letter
-      return nameParts[0][0]?.toUpperCase();
     }
-    return "?";
+    return nameParts[0][0]?.toUpperCase() || "?";
   };
 
-  // Get background color for avatar based on name
   const getAvatarColor = (name) => {
-    if (!name) return "bg-gray-500";
-    const colors = [
-      "bg-blue-500",
-      "bg-green-500",
-      "bg-purple-500",
-      "bg-pink-500",
-      "bg-indigo-500",
-      "bg-yellow-500",
-      "bg-red-500",
-      "bg-teal-500",
+    if (!name) return "cc-avatar-purple";
+    const classes = [
+      "cc-avatar-purple",
+      "cc-avatar-indigo",
+      "cc-avatar-violet",
+      "cc-avatar-blue",
+      "cc-avatar-teal",
     ];
-    const index = name.charCodeAt(0) % colors.length;
-    return colors[index];
+    return classes[name.charCodeAt(0) % classes.length];
   };
 
-  // Calculate months since date
-  const getMonthsAgo = (date) => {
-    if (!date) return null;
-    const dateObj = new Date(date);
-    const now = new Date();
-    const diffTime = Math.abs(now - dateObj);
-    const diffMonths = Math.floor(diffTime / (1000 * 60 * 60 * 24 * 30));
-    return diffMonths;
+  const formatRupee = (value) => {
+    if (!hasValue(value)) return null;
+    return value.toString().startsWith("₹") ? value : `₹${value}`;
   };
 
+  const buildQualificationText = (candidate) => {
+    const parts = [];
+    if (hasValue(candidate.qualification)) parts.push(candidate.qualification);
+    if (hasValue(candidate.course)) {
+      let coursePart = candidate.course;
+      if (hasValue(candidate.pursuingIn)) coursePart += ` (${candidate.pursuingIn})`;
+      else if (hasValue(candidate.completionStatus)) coursePart += ` — ${candidate.completionStatus}`;
+      parts.push(coursePart);
+    }
+    return parts.length ? parts.join(" | ") : null;
+  };
+
+  const splitJobInterests = (jobInterestedIn) => {
+    if (!hasValue(jobInterestedIn)) return [];
+    return jobInterestedIn
+      .split(/[,|/]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  };
+
+  const renderHighlight = (text) => {
+    if (!hasValue(text)) return null;
+    return searchTerm ? highlightText(text, searchTerm) : text;
+  };
+
+  const getExperienceBadgeLabel = (experience) => {
+    if (!hasValue(experience)) return null;
+    const lower = experience.toLowerCase();
+    if (lower.includes("fresher") || lower === "0") return "Fresher";
+    return experience;
+  };
+
+  const getDataSavedBadge = (dataSaved) => {
+    if (!hasValue(dataSaved)) return null;
+    const saved = dataSaved.toLowerCase() === "saved";
+    return {
+      label: saved ? "Saved" : dataSaved,
+      className: saved ? "cc-badge-success" : "cc-badge-danger",
+    };
+  };
+
+  const getContactedOn = (candidate) => {
+    const dateSource = candidate.updatedAt || candidate.registrationDate || candidate.createdAt;
+    return {
+      date: dateSource ? formatLongDateAndTime(dateSource) : "—",
+      by: hasValue(candidate.lastRegisteredByName) ? candidate.lastRegisteredByName : null,
+    };
+  };
+
+  const toggleSummary = (id) => {
+    setExpandedSummaries((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  // Two columns of label : value rows — only fields that actually have data
+  const buildRows = (candidate) => {
+    const jobPills = splitJobInterests(candidate?.jobInterestedIn);
+    const dataSavedBadge = getDataSavedBadge(candidate?.dataSaved);
+    const profile =
+      candidate?.currentProfile || candidate?.customCurrentDepartment || candidate?.currentDepartment;
+    const pick = (v) => (hasValue(v) ? v : null);
+
+    const left = [
+      { key: "qual", icon: MdSchool, label: "Qualification", value: buildQualificationText(candidate) },
+      { key: "profile", icon: MdWorkOutline, label: "Current/Last Job Profile", value: pick(profile) },
+      { key: "cur", icon: FaRupeeSign, label: "Current/Last Drawn Salary", value: formatRupee(candidate?.currentSalary) },
+      { key: "exp", icon: FaRupeeSign, label: "Expected Salary", value: formatRupee(candidate?.salaryExpectation) },
+      { key: "jobs", icon: MdTrackChanges, label: "Jobs Interested In", value: jobPills.length ? "pills" : null, pills: jobPills },
+      { key: "mode", icon: MdLaptopMac, label: "Work Mode", value: pick(candidate?.workMode) },
+      { key: "notice", icon: MdEventAvailable, label: "Notice Period", value: pick(candidate?.noticePeriod) },
+    ];
+
+    const right = [
+      { key: "fresher", icon: MdPersonOutline, label: "Fresher / Experienced", value: pick(candidate?.experience) },
+      { key: "eng", icon: MdTranslate, label: "English Fluency Level", value: pick(candidate?.communication) },
+      { key: "shift", icon: MdSchedule, label: "Preferred Shift", value: pick(candidate?.shift) },
+      { key: "reloc", icon: MdSwapHoriz, label: "Relocation", value: pick(candidate?.relocation) },
+      { key: "saved", icon: MdSave, label: "Data Saved", value: dataSavedBadge ? "badge" : null, badge: dataSavedBadge },
+    ];
+
+    return {
+      left: left.filter((r) => r.value),
+      right: right.filter((r) => r.value),
+    };
+  };
+
+  const renderRow = (row) => {
+    const Icon = row.icon;
+    return (
+      <div key={row.key} className="cc-row">
+        <Icon className="cc-row-icon" aria-hidden />
+        <span className="cc-row-label">{row.label}</span>
+        <span className="cc-row-sep">:</span>
+        <div className="cc-row-value">
+          {row.pills ? (
+            <div className="cc-job-pills">
+              {row.pills.map((job) => (
+                <span key={job} className="cc-pill cc-pill-job">
+                  {renderHighlight(job)}
+                </span>
+              ))}
+            </div>
+          ) : row.badge ? (
+            <span className={`cc-pill ${row.badge.className}`}>{row.badge.label}</span>
+          ) : (
+            renderHighlight(row.value) || row.value
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
-    <div className="flex flex-col gap-3 mb-6 w-full max-w-full overflow-x-hidden">
-      {candidates?.map((candidate, i) => {
+    <div className="cc-card-list">
+      {candidates?.map((candidate) => {
         const isSelected = selectedCandidates.includes(candidate._id);
-        const summary = getCallSummaryText(candidate?.callSummary);
-        
+        const summaryItems = getCallSummaryItems(candidate?.callSummary);
+        const hasSummary = summaryItems.length > 0;
+        const summaryExpanded = expandedSummaries[candidate._id];
+        const { left, right } = buildRows(candidate);
+        const locationParts = [candidate?.locality, candidate?.city].filter(hasValue);
+        const locationText = locationParts.length ? locationParts.join(", ") : null;
+        const hasHistory = candidate?.employeeCallHistory?.length > 0;
+        const roleText =
+          candidate?.currentProfile || candidate?.customCurrentDepartment || candidate?.currentDepartment;
+        const contacted = getContactedOn(candidate);
+        const showUnlock =
+          isAdmin &&
+          (candidate?.isLocked || candidate?.alreadyInHistory || candidate?.isLastRegisteredBy);
+
         return (
           <div
-            key={i}
-            className={`candidate-card-new ${isSelected ? 'selected' : ''}`}
+            key={candidate._id}
+            className={`candidate-card-new cc-card-refined ${isSelected ? "selected" : ""}`}
           >
-            <div className="candidate-card-content">
-                {/* Checkbox */}
-              <div className="checkbox-wrapper">
-                <input
-                  type="checkbox"
-                  checked={isSelected}
-                  onChange={(e) => {
-                    e.stopPropagation();
-                    const isCurrentlySelected = selectedCandidates.includes(candidate._id);
-                    onCandidateSelection(candidate._id, !isCurrentlySelected);
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                  className="candidate-checkbox"
-                />
-              </div>
-
-              {/* Left Section - Main Details */}
-              <div className="candidate-left-section">
-                {/* Header: Name, Avatar, Unlock Button */}
-                <div className="candidate-header">
-                  <div className="header-left">
-                    <div className={`profile-avatar-compact ${getAvatarColor(candidate?.name)}`}>
-                      {getInitials(candidate?.name || '?')}
+            <div className="cc-card-shell">
+              <div className="cc-card-main">
+                {/* Header */}
+                <div className="cc-card-header">
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={(e) => {
+                      e.stopPropagation();
+                      onCandidateSelection(
+                        candidate._id,
+                        !selectedCandidates.includes(candidate._id)
+                      );
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                    className="candidate-checkbox cc-header-checkbox"
+                    aria-label={`Select ${candidate.name || "candidate"}`}
+                  />
+                  <div className="cc-header-titles">
+                    <div className="cc-name-row">
+                      <h3 className="candidate-name cc-title" onClick={() => onView(candidate)}>
+                        {searchTerm
+                          ? highlightText(candidate?.name || "No Name", searchTerm)
+                          : candidate?.name || "No Name"}
+                      </h3>
+                      {getExperienceBadgeLabel(candidate?.experience) && (
+                        <span className="cc-pill cc-pill-experience">
+                          {renderHighlight(getExperienceBadgeLabel(candidate.experience))}
+                        </span>
+                      )}
+                      {showUnlock && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onUnlockDuplicacy(candidate);
+                          }}
+                          className="action-btn-unlock-inline cc-unlock-btn"
+                          title="Unlock Duplicacy"
+                        >
+                          <FaUnlock className="action-btn-icon" />
+                          Unlock
+                        </button>
+                      )}
                     </div>
-                    <div className="header-info">
-                      <div className="name-salary-wrapper">
-                        <h3 
-                          className="candidate-name"
-                      onClick={() => onView(candidate)}
-                    >
-                      {searchTerm ? highlightText(candidate?.name || 'No Name', searchTerm) : (candidate?.name || 'No Name')}
-                    </h3>
-                        {/* Salary - Next to Name in Light Grey */}
-                        {((candidate?.currentSalary && candidate.currentSalary !== "-") || candidate?.salaryExpectation) && (
-                          <span className="salary-text-inline">
-                            {candidate?.currentSalary && candidate.currentSalary !== "-" && (
-                              <span className="current-salary">
-                                {searchTerm ? highlightText(candidate.currentSalary, searchTerm) : candidate.currentSalary}
-                              </span>
-                            )}
-                            {candidate?.salaryExpectation && (
-                              <>
-                                {candidate?.currentSalary && candidate.currentSalary !== "-" && <span className="salary-separator">, </span>}
-                                <span className="expected-salary">
-                                  expected ({searchTerm ? highlightText(candidate.salaryExpectation, searchTerm) : candidate.salaryExpectation})
-                                </span>
-                              </>
-                            )}
-                          </span>
-                        )}
-                        {/* Summary - After Expected Salary in Available Space */}
-                        {summary && summary !== "No summary" && (
-                          <span className="summary-text-inline">
-                            {searchTerm ? highlightText(summary, searchTerm) : summary}
-                          </span>
-                        )}
-                      </div>
-                      <div className="candidate-basic-info">
-                        {candidate?.experience && (
-                          <span className="basic-info-badge">
-                            <MdWork className="basic-info-icon" />
-                            {searchTerm ? highlightText(candidate.experience, searchTerm) : candidate.experience}
-                          </span>
-                        )}
-                        {candidate?.city && (
-                          <span className="basic-info-badge">
-                            <MdLocationOn className="basic-info-icon" />
-                            {searchTerm ? highlightText(candidate.city, searchTerm) : candidate.city}
-                          </span>
-                        )}
-                      </div>
+                    <div className="cc-meta-row">
+                      {hasValue(candidate?.gender) && (
+                        <span className="cc-meta-item">
+                          {candidate.gender.toLowerCase() === "female" ? (
+                            <FaFemale className="cc-meta-icon" aria-hidden />
+                          ) : (
+                            <FaMale className="cc-meta-icon" aria-hidden />
+                          )}
+                          {renderHighlight(candidate.gender)}
+                        </span>
+                      )}
+                      {locationText && (
+                        <span className="cc-meta-item">
+                          <MdLocationOn className="cc-meta-icon" aria-hidden />
+                          {renderHighlight(locationText)}
+                        </span>
+                      )}
                     </div>
                   </div>
-                  {isAdmin && (candidate?.isLocked || candidate?.alreadyInHistory || candidate?.isLastRegisteredBy) && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onUnlockDuplicacy(candidate);
-                      }}
-                      className="action-btn-unlock-inline"
-                      title="Unlock Duplicacy"
-                    >
-                      <FaUnlock className="action-btn-icon" />
-                      Unlock
-                      </button>
-                  )}
                 </div>
 
-                {/* Status Badge */}
-                  {candidate?.callStatus && (
-                  <div className="status-wrapper">
-                    <span className={`status-badge-compact ${getStatusColor(candidate.callStatus)}`}>
-                        {searchTerm ? highlightText(candidate.callStatus, searchTerm) : candidate.callStatus}
-                      {candidate?.currentProfile && ` • ${candidate.currentProfile}`}
-                      </span>
-                    </div>
-                  )}
+                {/* Detail rows */}
+                <div className="cc-rows-grid">
+                  <div className="cc-rows-col">{left.map(renderRow)}</div>
+                  {right.length > 0 && <div className="cc-rows-col">{right.map(renderRow)}</div>}
+                </div>
+              </div>
 
-                {/* Important Details Grid */}
-                <div className="candidate-details-compact">
-                  {candidate?.jobInterestedIn && (
-                    <div className="detail-compact">
-                      <span className="detail-label-compact">Job Interested:</span>
-                      <span className="detail-value-compact">
-                        {searchTerm ? highlightText(candidate.jobInterestedIn, searchTerm) : candidate.jobInterestedIn}
-                      </span>
-                    </div>
-                  )}
+              {/* Right rail: avatar + contact + CTA */}
+              <aside className="cc-right-rail">
+                <div className={`cc-rail-avatar ${getAvatarColor(candidate?.name)}`}>
+                  {getInitials(candidate?.name || "?")}
+                </div>
+                {hasValue(roleText) && (
+                  <span className="cc-rail-role-pill">{renderHighlight(roleText)}</span>
+                )}
 
-                  {/* Phone & WhatsApp - Combined with Icons */}
-                  {(candidate?.mobileNo || (candidate?.whatsappNo && candidate.whatsappNo !== "-")) && (
-                    <div className="detail-compact contact-detail">
-                      <span className="detail-label-compact">Contact:</span>
-                      <span className="detail-value-compact flex items-center gap-2 flex-wrap">
-                        {candidate?.mobileNo && (
-                          <span className="phone-number-wrapper flex items-center gap-1.5">
-                            <FaPhoneAlt className="phone-icon text-gray-600 dark:text-gray-400" />
-                            <span>{searchTerm ? highlightText(candidate.mobileNo, searchTerm) : candidate.mobileNo}</span>
-                          </span>
-                        )}
-                        {candidate?.mobileNo && candidate?.whatsappNo && candidate.whatsappNo !== "-" && (
-                          <span className="contact-separator text-gray-400 dark:text-gray-500">/</span>
-                        )}
-                        {candidate?.whatsappNo && candidate.whatsappNo !== "-" && (
-                          <span className="whatsapp-number-wrapper flex items-center gap-1.5">
-                            <FaWhatsapp className="whatsapp-icon text-green-600 dark:text-green-400" />
-                            <span>{searchTerm ? highlightText(candidate.whatsappNo, searchTerm) : candidate.whatsappNo}</span>
-                          </span>
-                        )}
-                      </span>
-                    </div>
-                  )}
+                {hasValue(candidate?.mobileNo) && (
+                  <div className="cc-contact-chip cc-contact-phone">
+                    <FaPhoneAlt className="cc-contact-chip-icon" aria-hidden />
+                    <span className="cc-contact-chip-text">
+                      {renderHighlight(candidate.mobileNo)}
+                    </span>
+                    <button
+                      type="button"
+                      className="cc-copy-mini"
+                      onClick={(e) => handleCopyField(e, candidate.mobileNo, "Phone")}
+                      title="Copy phone"
+                    >
+                      <CopyOutlined />
+                    </button>
+                  </div>
+                )}
 
+                {hasValue(candidate?.whatsappNo) && (
+                  <div className="cc-contact-chip cc-contact-wa">
+                    <FaWhatsapp className="cc-contact-chip-icon" aria-hidden />
+                    <span className="cc-contact-chip-text">
+                      {renderHighlight(candidate.whatsappNo)}
+                    </span>
+                    <button
+                      type="button"
+                      className="cc-copy-mini"
+                      onClick={(e) => handleCopyField(e, candidate.whatsappNo, "WhatsApp")}
+                      title="Copy WhatsApp"
+                    >
+                      <CopyOutlined />
+                    </button>
+                  </div>
+                )}
 
-                  {candidate?.noticePeriod && candidate.noticePeriod !== "-" && (
-                    <div className="detail-compact">
-                      <span className="detail-label-compact">Notice Period:</span>
-                      <span className="detail-value-compact">
-                        {searchTerm ? highlightText(candidate.noticePeriod, searchTerm) : candidate.noticePeriod}
-                      </span>
-                    </div>
-                  )}
+                {hasValue(candidate?.mobileNo) && (
+                  <a
+                    href={`tel:${candidate.mobileNo}`}
+                    className="cc-btn-call"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <FaPhoneAlt className="action-btn-icon" />
+                    Call Candidate
+                  </a>
+                )}
 
-                  {candidate?.qualification && (
-                    <div className="detail-compact">
-                      <span className="detail-label-compact">Qualification:</span>
-                      <span className="detail-value-compact">
-                        {searchTerm ? highlightText(candidate.qualification, searchTerm) : candidate.qualification}
-                      </span>
-                    </div>
-                  )}
-
-                  {candidate?.completionYear && candidate.completionYear !== "-" && (
-                    <div className="detail-compact">
-                      <span className="detail-label-compact">Completion Year:</span>
-                      <span className="detail-value-compact">
-                        {searchTerm ? highlightText(candidate.completionYear, searchTerm) : candidate.completionYear}
-                      </span>
-                    </div>
-                  )}
-
-                  {candidate?.communication && (
-                    <div className="detail-compact">
-                      <span className="detail-label-compact">Communication:</span>
-                      <span className="detail-value-compact">
-                        {searchTerm ? highlightText(candidate.communication, searchTerm) : candidate.communication}
-                      </span>
-                    </div>
-                  )}
-
-                  {candidate?.course && candidate.course !== "-" && (
-                    <div className="detail-compact">
-                      <span className="detail-label-compact">Course:</span>
-                      <span className="detail-value-compact">
-                        {searchTerm ? highlightText(candidate?.course, searchTerm) : candidate.course}
-                      </span>
-                    </div>
-                  )}
-
-                  {candidate?.lastRegisteredByName && (
-                    <div className="detail-compact">
-                      <span className="detail-label-compact">Registered By:</span>
-                      <span className="detail-value-compact">
-                        {searchTerm ? highlightText(candidate?.lastRegisteredByName, searchTerm) : candidate.lastRegisteredByName}
-                      </span>
-                    </div>
-                  )}
-                    </div>
-                    </div>
-
-              {/* Right Section - Actions */}
-              <div className="candidate-right-section">
-                <div className="action-buttons-wrapper">
+                <div className="cc-text-actions">
                   <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       onView(candidate);
                     }}
-                    className="action-btn-primary-compact"
+                    className="cc-text-action"
                   >
+                    <MdDescription className="cc-text-action-icon" />
                     View Details
                   </button>
+                  <span className="cc-text-action-divider" aria-hidden />
                   <button
+                    type="button"
                     onClick={(e) => handleCopyCandidateData(e, candidate)}
-                    className="action-btn-copy-compact"
-                    title="Copy candidate phone number name"
+                    className="cc-text-action"
+                    title="Copy name, phone, WhatsApp"
                   >
-                    <CopyOutlined className="action-btn-icon" />
-                    Copy
+                    <MdContentCopy className="cc-text-action-icon" />
+                    Copy All
                   </button>
                 </div>
-                <div className="time-spent-wrapper">
-                  <span className="time-spent-text">
-                    {getTotalCallDuration(candidate?.employeeCallHistory)}
-                  </span>
-                    {candidate?.employeeCallHistory && candidate.employeeCallHistory.length > 0 && (
-                        <div className="group relative inline-block">
-                        <MdInfo 
-                          className="w-3.5 h-3.5 text-blue-500 cursor-help hover:text-blue-700" 
-                        />
-                          <div className="hidden group-hover:block absolute z-[9999] w-64 p-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded shadow-lg text-left transform -translate-x-1/2 bottom-full mb-2 left-1/2">
-                          <div className="text-xs font-medium text-gray-800 dark:text-gray-200 whitespace-pre-line overflow-y-auto max-h-40">
-                            {formatCallHistory(candidate.employeeCallHistory)}
-                          </div>
-                        </div>
-                      </div>
-                    )}
+              </aside>
+
+              {/* Far-right utility icons */}
+              <div className="cc-util-rail">
+                <button
+                  type="button"
+                  className="cc-util-btn"
+                  title="View details"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onView(candidate);
+                  }}
+                >
+                  <MdVisibility />
+                </button>
+                <button
+                  type="button"
+                  className="cc-util-btn"
+                  title="Copy name, phone, WhatsApp"
+                  onClick={(e) => handleCopyCandidateData(e, candidate)}
+                >
+                  <MdContentCopy />
+                </button>
+                <div className="cc-util-history-wrap group">
+                  <button
+                    type="button"
+                    className={`cc-util-btn ${hasHistory ? "" : "cc-util-btn-disabled"}`}
+                    title="Call history"
+                  >
+                    <MdHistory />
+                  </button>
+                  {hasHistory && (
+                    <div className="cc-history-tooltip">
+                      <pre className="cc-history-pre">
+                        {formatCallHistory(candidate.employeeCallHistory)}
+                      </pre>
                     </div>
+                  )}
+                </div>
               </div>
             </div>
+
+            {/* Profile summary */}
+            {hasSummary && (
+              <div className="cc-summary-box">
+                <div className="cc-summary-head">
+                  <div className="cc-summary-title">
+                    <MdDescription className="cc-summary-icon" />
+                    <span>Profile Summary</span>
+                  </div>
+                  {summaryItems.length > 1 || summaryItems.join(" ").length > 160 ? (
+                    <button
+                      type="button"
+                      className="cc-summary-toggle"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleSummary(candidate._id);
+                      }}
+                    >
+                      {summaryExpanded ? (
+                        <>
+                          Show Less <MdExpandLess />
+                        </>
+                      ) : (
+                        <>
+                          Show More <MdExpandMore />
+                        </>
+                      )}
+                    </button>
+                  ) : null}
+                </div>
+                <ul
+                  className={`cc-summary-list ${
+                    summaryExpanded ? "cc-summary-expanded" : "cc-summary-collapsed"
+                  }`}
+                >
+                  {summaryItems.map((item, idx) => (
+                    <li key={idx}>{searchTerm ? highlightText(item, searchTerm) : item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Footer */}
+            <footer className="cc-card-footer">
+              <div className="cc-footer-left">
+                <span className="cc-footer-meta">
+                  <MdPhoneInTalk className="cc-footer-icon" aria-hidden />
+                  <span>
+                    <strong>Contacted On:</strong> {contacted.date}
+                    {contacted.by && (
+                      <>
+                        {" "}
+                        by <strong>{contacted.by}</strong>
+                      </>
+                    )}
+                  </span>
+                </span>
+                <span className="cc-footer-divider" aria-hidden />
+                <span className="cc-footer-meta">
+                  <MdAccessTime className="cc-footer-icon" aria-hidden />
+                  {getTotalCallDuration(candidate?.employeeCallHistory)}
+                </span>
+              </div>
+              {candidate?.callStatus && (
+                <div className="cc-footer-status">
+                  <MdPhoneInTalk className="cc-footer-icon" aria-hidden />
+                  <span className="cc-footer-status-label">Call Status:</span>
+                  <span className={`cc-status-pill ${getStatusColor(candidate.callStatus)}`}>
+                    {renderHighlight(candidate.callStatus)}
+                  </span>
+                </div>
+              )}
+            </footer>
           </div>
         );
       })}
@@ -397,4 +579,3 @@ const CandidatesCard = ({
 };
 
 export default CandidatesCard;
-

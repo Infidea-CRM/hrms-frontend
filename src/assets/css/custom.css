@@ -258,7 +258,7 @@ body
 .react-tag-input__input::-webkit-input-placeholder {
   font-size: 10px;
   font-weight: 400;
-  font-family: Verdana, Geneva, Tahoma, sans-serif;
+  font-family: "Montserrat", ui-sans-serif, system-ui, sans-serif;
 }
 
 /* react tag input css */
@@ -1214,7 +1214,7 @@ body
   display: block;
   font-size: 14px;
   color: #162542;
-  font-family: var(--rajdhani);
+  font-family: "Montserrat", ui-sans-serif, system-ui, sans-serif;
   text-transform: uppercase;
   font-weight: 400;
   width: 100%;

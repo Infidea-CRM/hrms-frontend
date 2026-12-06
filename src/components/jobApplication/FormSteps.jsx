@@ -112,6 +112,7 @@ export const PersonalStep = ({ data, update, bind }) => {
         label="Date of Birth"
         required
         withDropdowns
+        minDate={new Date(new Date().getFullYear() - 100, 0, 1)}
         maxDate={new Date()}
       />
 

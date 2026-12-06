@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { FiAlertCircle, FiCalendar, FiCheck, FiChevronDown } from "react-icons/fi";
@@ -24,6 +24,55 @@ export const useIsMobile = (breakpoint = 640) => {
   }, [query]);
 
   return isMobile;
+};
+
+const getPreferNativeDatePicker = () => {
+  if (typeof window === "undefined" || !window.matchMedia) return false;
+  const coarse = window.matchMedia("(pointer: coarse)").matches;
+  const narrow = window.matchMedia("(max-width: 1023px)").matches;
+  const touch =
+    "ontouchstart" in window ||
+    (typeof navigator !== "undefined" && navigator.maxTouchPoints > 0);
+  return coarse || (narrow && touch);
+};
+
+/** Touch / phone / tablet: reliable OS date & month sheets (Android + iOS). */
+const usePreferNativeDatePicker = () => {
+  const [preferNative, setPreferNative] = useState(getPreferNativeDatePicker);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return undefined;
+    const sync = () => setPreferNative(getPreferNativeDatePicker());
+    sync();
+    const media = ["(pointer: coarse)", "(max-width: 1023px)"].map((q) =>
+      window.matchMedia(q)
+    );
+    media.forEach((mql) => mql.addEventListener("change", sync));
+    window.addEventListener("orientationchange", sync);
+    return () => {
+      media.forEach((mql) => mql.removeEventListener("change", sync));
+      window.removeEventListener("orientationchange", sync);
+    };
+  }, []);
+
+  return preferNative;
+};
+
+const coalesceDate = (value) =>
+  value instanceof Date && !Number.isNaN(value.getTime()) ? value : null;
+
+const openNativePicker = (event) => {
+  const input = event.currentTarget;
+  if (input.disabled) return;
+  if (typeof input.showPicker === "function") {
+    try {
+      input.showPicker();
+      return;
+    } catch {
+      /* fall through to focus */
+    }
+  }
+  input.focus({ preventScroll: true });
 };
 
 /* --------------------------------- Styling --------------------------------- */
@@ -246,6 +295,35 @@ export const DropdownWithOther = ({
 
 /* ------------------------------- Date field -------------------------------- */
 
+const pad2 = (n) => String(n).padStart(2, "0");
+
+const toNativeDateValue = (date) => {
+  if (!date || Number.isNaN(date.getTime())) return "";
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+};
+
+const toNativeMonthValue = (date) => {
+  if (!date || Number.isNaN(date.getTime())) return "";
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}`;
+};
+
+const parseNativeDateValue = (raw) => {
+  if (!raw) return null;
+  const [y, m, d] = raw.split("-").map((part) => Number(part));
+  if (!y || !m || !d) return null;
+  const parsed = new Date(y, m - 1, d);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+const parseNativeMonthValue = (raw) => {
+  if (!raw) return null;
+  const [y, m] = raw.split("-").map((part) => Number(part));
+  if (!y || !m) return null;
+  const parsed = new Date(y, m - 1, 1);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+/** Phones / narrow view: OS date picker (reliable). Desktop: react-datepicker. */
 export const DateField = ({
   id,
   label,
@@ -263,37 +341,76 @@ export const DateField = ({
   disabled,
   className,
 }) => {
-  const isMobile = useIsMobile();
-  const pickerRef = useRef(null);
-  const [calendarOpen, setCalendarOpen] = useState(false);
+  const preferNativePicker = usePreferNativeDatePicker();
+  const selectedDate = coalesceDate(value);
 
   const blockManualDateTyping = (e) => {
     if (e.key === "Tab" || e.key === "Escape" || e.key === "Enter") return;
     e.preventDefault();
   };
 
-  const openOnMobile = () => {
-    if (!isMobile || disabled) return;
-    setCalendarOpen(true);
-    pickerRef.current?.setOpen?.(true);
-  };
+  if (preferNativePicker) {
+    const nativeType = monthYear ? "month" : "date";
+    const nativeValue = monthYear ? toNativeMonthValue(selectedDate) : toNativeDateValue(selectedDate);
+    const nativeMin = monthYear
+      ? minDate
+        ? toNativeMonthValue(minDate)
+        : undefined
+      : minDate
+        ? toNativeDateValue(minDate)
+        : undefined;
+    const nativeMax = monthYear
+      ? maxDate
+        ? toNativeMonthValue(maxDate)
+        : undefined
+      : maxDate
+        ? toNativeDateValue(maxDate)
+        : undefined;
 
-  const closeCalendar = () => setCalendarOpen(false);
+    return (
+      <FieldShell id={id} label={label} required={required} hint={hint} error={error} className={className}>
+        <div className="relative">
+          <input
+            id={id}
+            type={nativeType}
+            value={nativeValue}
+            min={nativeMin}
+            max={nativeMax}
+            disabled={disabled}
+            autoComplete={monthYear ? "off" : "bday"}
+            aria-invalid={error ? "true" : undefined}
+            aria-required={required ? "true" : undefined}
+            aria-describedby={describedBy(id, error, hint)}
+            onChange={(e) =>
+              onChange(
+                monthYear ? parseNativeMonthValue(e.target.value) : parseNativeDateValue(e.target.value)
+              )
+            }
+            onClick={openNativePicker}
+            onBlur={onBlur}
+            className={cx(
+              inputBase,
+              stateClass(error),
+              "jaf-native-date pr-10",
+              !nativeValue && "jaf-native-date-empty"
+            )}
+          />
+          <FiCalendar
+            className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            aria-hidden="true"
+          />
+        </div>
+      </FieldShell>
+    );
+  }
 
   return (
     <FieldShell id={id} label={label} required={required} hint={hint} error={error} className={className}>
-      <div className="relative">
+      <div className="relative jaf-datepicker-anchor">
         <DatePicker
-          ref={pickerRef}
           id={id}
-          selected={value}
-          open={isMobile ? calendarOpen : undefined}
-          onChange={(date) => {
-            onChange(date || null);
-            if (isMobile && date) closeCalendar();
-          }}
-          onSelect={() => isMobile && closeCalendar()}
-          onClickOutside={closeCalendar}
+          selected={selectedDate}
+          onChange={(date) => onChange(date || null)}
           onBlur={onBlur}
           dateFormat={monthYear ? "MMM yyyy" : "dd/MM/yyyy"}
           showMonthYearPicker={monthYear}
@@ -307,23 +424,19 @@ export const DateField = ({
           placeholderText={placeholder || (monthYear ? "MMM YYYY" : "DD/MM/YYYY")}
           autoComplete="bday"
           disabled={disabled}
-          isClearable={!!value && !disabled}
-          withPortal={isMobile}
+          readOnly
+          isClearable={!!selectedDate && !disabled}
           shouldCloseOnSelect
-          onInputClick={openOnMobile}
           onKeyDown={blockManualDateTyping}
+          popperPlacement="bottom-start"
+          popperProps={{ strategy: "fixed" }}
           popperClassName="jaf-datepicker-popper"
           calendarClassName="jaf-calendar"
           ariaInvalid={error ? "true" : undefined}
           ariaDescribedBy={describedBy(id, error, hint)}
-          className={cx(
-            inputBase,
-            stateClass(error),
-            "pr-10",
-            isMobile && "cursor-pointer caret-transparent"
-          )}
+          className={cx(inputBase, stateClass(error), "pr-10 cursor-pointer")}
         />
-        {!value && (
+        {!selectedDate && (
           <FiCalendar
             className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
             aria-hidden="true"

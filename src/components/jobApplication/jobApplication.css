@@ -143,9 +143,47 @@
   z-index: 10040 !important;
 }
 
+.jaf-root .jaf-datepicker-anchor .react-datepicker-popper {
+  z-index: 10040 !important;
+}
+
 .jaf-root .react-datepicker__input-container input {
   min-height: 3rem;
   touch-action: manipulation;
+}
+
+/* Native date/month pickers — full-field tap target (Android Chrome / WebView) */
+.jaf-root .jaf-native-date {
+  min-height: 3rem;
+  touch-action: manipulation;
+  cursor: pointer;
+  color-scheme: light;
+  position: relative;
+  padding-right: 0.875rem;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.jaf-root .jaf-native-date:disabled {
+  cursor: not-allowed;
+}
+
+.jaf-root .jaf-native-date::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.jaf-root .jaf-native-date-empty::-webkit-datetime-edit {
+  color: rgb(148 163 184);
+}
+
+.jaf-root .jaf-native-date:not(.jaf-native-date-empty)::-webkit-datetime-edit {
+  color: rgb(15 23 42);
 }
 
 /* Touch-friendly sizing inside the mobile portal view */

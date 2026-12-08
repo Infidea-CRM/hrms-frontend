@@ -33,6 +33,7 @@ import {
   shiftPreferenceOptions,
   salaryRangeOptions,
   noticePeriodOptions,
+  courseOptions,
 } from "@/utils/optionsData";
 import { copyMultipleCandidates } from "@/utils/copyUtils";
 
@@ -66,6 +67,7 @@ const CallDetails = () => {
     communication: [],
     shift: [],
     qualification: [],
+    course: [],
     locality: [],
     dataSaved: [],
     state: [],
@@ -139,6 +141,7 @@ const CallDetails = () => {
     states: [],
     cities: [],
     noticePeriods: [],
+    courses: [],
   });
   
   // Employee filter state (for admin only) - supports multiple employee IDs
@@ -171,6 +174,10 @@ const CallDetails = () => {
             noticePeriods: mergeFilterOptionValues(
               response.filterOptions.noticePeriods,
               noticePeriodOptions.map((o) => o.value)
+            ),
+            courses: mergeFilterOptionValues(
+              response.filterOptions.courses,
+              courseOptions.map((o) => o.value)
             ),
           });
         }
@@ -220,6 +227,10 @@ const CallDetails = () => {
               data.noticePeriods,
               noticePeriodOptions.map((o) => o.value)
             ),
+            courses: mergeFilterOptionValues(
+              data.courses,
+              courseOptions.map((o) => o.value)
+            ),
           });
         } else if (masterStates.length > 0) {
           setCandidateFilterOptions((prev) => ({
@@ -228,6 +239,10 @@ const CallDetails = () => {
             noticePeriods: mergeFilterOptionValues(
               prev.noticePeriods,
               noticePeriodOptions.map((o) => o.value)
+            ),
+            courses: mergeFilterOptionValues(
+              prev.courses,
+              courseOptions.map((o) => o.value)
             ),
           }));
         }
@@ -351,6 +366,7 @@ const CallDetails = () => {
       communication: [],
       shift: [],
       qualification: [],
+      course: [],
       locality: [],
       dataSaved: [],
       state: [],
@@ -967,6 +983,19 @@ const CallDetails = () => {
     [candidateFilterOptions.noticePeriods]
   );
 
+  const courseFilterOptions = useMemo(() => {
+    const labelByValue = new Map(
+      courseOptions.map((o) => [o.value.toLowerCase(), o.label])
+    );
+    return mergeFilterOptionValues(
+      candidateFilterOptions.courses,
+      courseOptions.map((o) => o.value)
+    ).map((value) => ({
+      value,
+      label: labelByValue.get(value.toLowerCase()) || value,
+    }));
+  }, [candidateFilterOptions.courses]);
+
   // Data Saved options
   const dataSavedOptions = [
     { value: "Saved", label: "Yes" },
@@ -1004,6 +1033,11 @@ const CallDetails = () => {
       name: "qualification",
       label: "Qualification",
       options: qualificationOptions
+    },
+    {
+      name: "course",
+      label: "Course",
+      options: courseFilterOptions,
     },
     {
       name: "locality",

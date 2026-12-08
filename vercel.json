@@ -12,7 +12,7 @@
       "permanent": false
     },
     {
-      "source": "/((?!job-application-form/?$|assets/|favicon\\.ico$|robots\\.txt$).*)",
+      "source": "/((?!job-application-form/?$|@/assets/|%40/assets/|assets/|favicon\\.ico$|favicon\\.png$|robots\\.txt$|.*\\.(?:js|css|mjs|ico|png|svg|webp|gif|woff2?|txt|map|json)$).*)",
       "has": [
         {
           "type": "host",

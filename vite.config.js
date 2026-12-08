@@ -16,7 +16,7 @@ export default defineConfig({
 
   build: {
     // outDir: "build", // comment this if you select vite as project when deploy
-    assetsDir: "@/assets", // Set the directory for the static assets
+    assetsDir: "assets",
     // sourcemap: process.env.__DEV__ === "true",
     rollupOptions: {
       // Additional Rollup configuration options if needed

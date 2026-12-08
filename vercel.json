@@ -1,3 +1,32 @@
 {
-  "routes": [{ "src": "/[^.]+", "dest": "/", "status": 200 }]
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "jobs.infideaconsultancy.com"
+        }
+      ],
+      "destination": "/job-application-form",
+      "permanent": false
+    },
+    {
+      "source": "/((?!job-application-form/?$|assets/|favicon\\.ico$|robots\\.txt$).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "jobs.infideaconsultancy.com"
+        }
+      ],
+      "destination": "/job-application-form",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
 }

@@ -231,6 +231,17 @@ const EmployeeServices = {
     return requests.get(`/candidates?${params.toString()}`);
   },
 
+  getCandidateFilterOptions: async (employeeIds = []) => {
+    const params = new URLSearchParams();
+    if (employeeIds && Array.isArray(employeeIds) && employeeIds.length > 0) {
+      employeeIds.forEach((id) => {
+        params.append("employeeIds", id);
+      });
+    }
+    const query = params.toString();
+    return requests.get(query ? `/candidates/filter-options?${query}` : "/candidates/filter-options");
+  },
+
   getAllEmployees: async () => {
     return requests.get("/Employee/all-employees");
   },

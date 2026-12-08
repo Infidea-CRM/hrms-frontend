@@ -167,15 +167,26 @@
   cursor: not-allowed;
 }
 
+/* One calendar control only — browser picker icon (FiCalendar omitted on native inputs) */
 .jaf-root .jaf-native-date::-webkit-calendar-picker-indicator {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  right: 0.75rem;
+  top: 50%;
+  width: 1.25rem;
+  height: 1.25rem;
   margin: 0;
   padding: 0;
-  opacity: 0;
+  transform: translateY(-50%);
   cursor: pointer;
+  opacity: 0.55;
+}
+
+.jaf-root .jaf-native-date-ios::-webkit-calendar-picker-indicator {
+  opacity: 0.4;
+}
+
+.jaf-root .jaf-native-date-ios {
+  font-size: 16px;
 }
 
 .jaf-root .jaf-native-date-empty::-webkit-datetime-edit {

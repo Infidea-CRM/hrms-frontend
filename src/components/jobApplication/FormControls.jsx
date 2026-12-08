@@ -26,14 +26,40 @@ export const useIsMobile = (breakpoint = 640) => {
   return isMobile;
 };
 
+const isIOSDevice = () => {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  return (
+    /iPad|iPhone|iPod/.test(ua) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+};
+
+const isAndroidDevice = () => {
+  if (typeof navigator === "undefined") return false;
+  return /Android/i.test(navigator.userAgent || "");
+};
+
 const getPreferNativeDatePicker = () => {
-  if (typeof window === "undefined" || !window.matchMedia) return false;
+  if (typeof window === "undefined") return false;
+  if (isIOSDevice() || isAndroidDevice()) return true;
+  if (!window.matchMedia) return false;
   const coarse = window.matchMedia("(pointer: coarse)").matches;
   const narrow = window.matchMedia("(max-width: 1023px)").matches;
   const touch =
     "ontouchstart" in window ||
     (typeof navigator !== "undefined" && navigator.maxTouchPoints > 0);
   return coarse || (narrow && touch);
+};
+
+let nativeMonthInputSupported;
+const supportsNativeMonthInput = () => {
+  if (typeof document === "undefined") return false;
+  if (nativeMonthInputSupported !== undefined) return nativeMonthInputSupported;
+  const probe = document.createElement("input");
+  probe.setAttribute("type", "month");
+  nativeMonthInputSupported = probe.type === "month";
+  return nativeMonthInputSupported;
 };
 
 /** Touch / phone / tablet: reliable OS date & month sheets (Android + iOS). */
@@ -64,15 +90,14 @@ const coalesceDate = (value) =>
 const openNativePicker = (event) => {
   const input = event.currentTarget;
   if (input.disabled) return;
+  input.focus({ preventScroll: true });
   if (typeof input.showPicker === "function") {
     try {
       input.showPicker();
-      return;
     } catch {
-      /* fall through to focus */
+      /* Some WebViews only open the sheet after focus */
     }
   }
-  input.focus({ preventScroll: true });
 };
 
 /* --------------------------------- Styling --------------------------------- */
@@ -342,6 +367,11 @@ export const DateField = ({
   className,
 }) => {
   const preferNativePicker = usePreferNativeDatePicker();
+  const useNativeMonth = monthYear && supportsNativeMonthInput();
+  const useNativeDateInput = preferNativePicker && (!monthYear || useNativeMonth);
+  const isIOS = isIOSDevice();
+  const isMobileViewport = useIsMobile();
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const selectedDate = coalesceDate(value);
 
   const blockManualDateTyping = (e) => {
@@ -349,7 +379,7 @@ export const DateField = ({
     e.preventDefault();
   };
 
-  if (preferNativePicker) {
+  if (useNativeDateInput) {
     const nativeType = monthYear ? "month" : "date";
     const nativeValue = monthYear ? toNativeMonthValue(selectedDate) : toNativeDateValue(selectedDate);
     const nativeMin = monthYear
@@ -392,12 +422,9 @@ export const DateField = ({
               inputBase,
               stateClass(error),
               "jaf-native-date pr-10",
+              isIOS && "jaf-native-date-ios",
               !nativeValue && "jaf-native-date-empty"
             )}
-          />
-          <FiCalendar
-            className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-            aria-hidden="true"
           />
         </div>
       </FieldShell>
@@ -410,7 +437,16 @@ export const DateField = ({
         <DatePicker
           id={id}
           selected={selectedDate}
-          onChange={(date) => onChange(date || null)}
+          open={calendarOpen}
+          onInputClick={() => {
+            if (!disabled) setCalendarOpen(true);
+          }}
+          onClickOutside={() => setCalendarOpen(false)}
+          onCalendarClose={() => setCalendarOpen(false)}
+          onChange={(date) => {
+            onChange(date || null);
+            setCalendarOpen(false);
+          }}
           onBlur={onBlur}
           dateFormat={monthYear ? "MMM yyyy" : "dd/MM/yyyy"}
           showMonthYearPicker={monthYear}
@@ -427,6 +463,7 @@ export const DateField = ({
           readOnly
           isClearable={!!selectedDate && !disabled}
           shouldCloseOnSelect
+          withPortal={isMobileViewport || preferNativePicker}
           onKeyDown={blockManualDateTyping}
           popperPlacement="bottom-start"
           popperProps={{ strategy: "fixed" }}

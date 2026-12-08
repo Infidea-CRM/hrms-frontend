@@ -124,11 +124,7 @@ const CandidatesCard = ({
   const handleCopyCandidateData = (e, candidate) => {
     copySingleCandidate(
       candidate,
-      {
-        nameField: "name",
-        mobileField: "mobileNo",
-        whatsappField: "whatsappNo",
-      },
+      { format: "callDetails" },
       e
     );
   };
@@ -451,7 +447,7 @@ const CandidatesCard = ({
                     type="button"
                     onClick={(e) => handleCopyCandidateData(e, candidate)}
                     className="cc-text-action"
-                    title="Copy name, phone, WhatsApp"
+                    title="Copy all candidate details"
                   >
                     <MdContentCopy className="cc-text-action-icon" />
                     Copy All
@@ -475,7 +471,7 @@ const CandidatesCard = ({
                 <button
                   type="button"
                   className="cc-util-btn"
-                  title="Copy name, phone, WhatsApp"
+                  title="Copy all candidate details"
                   onClick={(e) => handleCopyCandidateData(e, candidate)}
                 >
                   <MdContentCopy />

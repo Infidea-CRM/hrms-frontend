@@ -3,45 +3,296 @@
  * Used in CallDetails, Lineups, and other pages
  */
 
+import { formatLongDate, formatLongDateAndTime } from "@/utils/dateFormatter";
 import { notifySuccess, notifyError } from "./toast";
 
+const hasCopyValue = (value) => {
+  if (value === null || value === undefined) return false;
+  const text = String(value).trim();
+  return text !== "" && text !== "-" && text !== "--";
+};
+
+const asText = (value, format) => {
+  if (!hasCopyValue(value)) return null;
+  return format ? format(value) : String(value).trim();
+};
+
+const formatRupee = (value) => {
+  if (!hasCopyValue(value)) return null;
+  const raw = String(value).trim();
+  return raw.startsWith("₹") ? raw : `₹${raw}`;
+};
+
+const pushLine = (lines, label, value) => {
+  if (!hasCopyValue(value)) return;
+  lines.push(`${label}: ${value}`);
+};
+
+const pushSection = (lines, title) => {
+  if (lines.length > 0 && lines[lines.length - 1] !== "") {
+    lines.push("");
+  }
+  lines.push(`── ${title} ──`);
+};
+
+const buildQualificationText = (candidate) => {
+  const parts = [];
+  if (hasCopyValue(candidate?.qualification)) parts.push(candidate.qualification.trim());
+  if (hasCopyValue(candidate?.course)) {
+    let coursePart = candidate.course.trim();
+    if (hasCopyValue(candidate?.pursuingIn)) {
+      coursePart += ` (${candidate.pursuingIn})`;
+    } else if (hasCopyValue(candidate?.completionStatus)) {
+      coursePart += ` — ${candidate.completionStatus}`;
+    }
+    parts.push(coursePart);
+  }
+  return parts.length ? parts.join(" | ") : null;
+};
+
+const getCallSummaryLines = (callSummary) => {
+  if (!callSummary) return [];
+
+  let items = [];
+  if (Array.isArray(callSummary)) {
+    items = callSummary.map((item) => {
+      if (typeof item === "object" && item?.summary) return item.summary;
+      return typeof item === "string" ? item : "";
+    });
+  } else if (typeof callSummary === "object" && callSummary.summary) {
+    items = [callSummary.summary];
+  } else if (typeof callSummary === "string") {
+    items = [callSummary];
+  }
+
+  return items.map((s) => String(s).trim()).filter(hasCopyValue);
+};
+
+const formatEmploymentPeriod = (period, label) => {
+  if (!period || typeof period !== "object") return null;
+  const chunks = [];
+  if (hasCopyValue(period.company)) chunks.push(`Company: ${period.company}`);
+  if (hasCopyValue(period.designation)) chunks.push(`Designation: ${period.designation}`);
+  if (hasCopyValue(period.salary)) chunks.push(`Salary: ${formatRupee(period.salary)}`);
+  const from = period.from ? formatLongDate(period.from) : "";
+  const to = period.isPresent ? "Present" : period.to ? formatLongDate(period.to) : "";
+  if (from || to) chunks.push(`Duration: ${from || "?"} – ${to || "?"}`);
+  if (!chunks.length) return null;
+  return `${label}\n  ${chunks.join("\n  ")}`;
+};
+
+const getTotalCallDurationText = (employeeCallHistory) => {
+  if (!employeeCallHistory?.length) return "No call made yet";
+
+  const totalMinutes = employeeCallHistory.reduce((total, call) => {
+    let minutes = 0;
+    if (typeof call.duration === "string") {
+      const parsed = parseInt(call.duration.split(" ")[0], 10);
+      minutes = Number.isNaN(parsed) ? 0 : parsed;
+    } else if (typeof call.duration === "number") {
+      minutes = call.duration;
+    }
+    return total + minutes;
+  }, 0);
+
+  if (totalMinutes === 0) return "No call made yet";
+  return totalMinutes <= 1 ? `${totalMinutes} minute` : `${totalMinutes} minutes`;
+};
+
+const formatCallHistoryBlock = (employeeCallHistory) => {
+  if (!employeeCallHistory?.length) return null;
+
+  const sorted = [...employeeCallHistory].sort((a, b) => {
+    const dateA = a.date ? new Date(a.date) : new Date(0);
+    const dateB = b.date ? new Date(b.date) : new Date(0);
+    return dateB - dateA;
+  });
+
+  return sorted
+    .map((call, index) => {
+      let durationText = "0 minutes";
+      if (typeof call.duration === "string") {
+        const parsed = parseInt(call.duration.split(" ")[0], 10);
+        const minutes = Number.isNaN(parsed) ? 0 : parsed;
+        durationText = minutes <= 1 ? `${minutes} minute` : `${minutes} minutes`;
+      } else if (typeof call.duration === "number") {
+        durationText =
+          call.duration <= 1 ? `${call.duration} minute` : `${call.duration} minutes`;
+      }
+      const dateText = call.date ? formatLongDateAndTime(call.date) : "Date not available";
+      return `Call ${sorted.length - index}: ${durationText} (${dateText})`;
+    })
+    .join("\n");
+};
+
 /**
- * Get formatted candidate data for clipboard (tab-separated for Excel)
- * @param {Object} candidate - The candidate object
- * @param {Object} options - Configuration options
- * @param {string} options.nameField - Field name for candidate name (default: 'name')
- * @param {string} options.mobileField - Field name for mobile number (default: 'mobileNo')
- * @param {string} options.whatsappField - Field name for whatsapp number (default: 'whatsappNo')
- * @returns {string} Tab-separated string (name, mobile, whatsapp)
+ * Full Call Details card / CRM profile — label:value blocks for WhatsApp, email, notes.
+ */
+export const formatCallDetailsCandidateForClipboard = (candidate) => {
+  const c = candidate || {};
+  const lines = [];
+  const jobApp = c.jobApplication;
+  const locationParts = [c.locality, c.city, c.state].filter(hasCopyValue);
+
+  pushSection(lines, "Basic Information");
+  pushLine(lines, "Candidate Name", asText(c.name));
+  pushLine(lines, "Gender", asText(c.gender));
+  pushLine(lines, "Fresher / Experienced", asText(c.experience));
+  pushLine(lines, "Father's Name", asText(c.fatherName));
+  pushLine(
+    lines,
+    "Date of Birth",
+    asText(c.dateOfBirth, (d) => formatLongDate(d))
+  );
+
+  pushSection(lines, "Contact");
+  pushLine(lines, "Phone Number", asText(c.mobileNo));
+  pushLine(lines, "WhatsApp Number", asText(c.whatsappNo));
+  pushLine(lines, "Email", asText(c.email));
+
+  pushSection(lines, "Location");
+  if (locationParts.length) {
+    pushLine(lines, "Location", locationParts.join(", "));
+  }
+  pushLine(lines, "State", asText(c.state));
+  pushLine(lines, "City", asText(c.city));
+  pushLine(lines, "Locality", asText(c.locality));
+
+  pushSection(lines, "Education");
+  pushLine(lines, "Qualification", buildQualificationText(c));
+  pushLine(lines, "Course", asText(c.customCourse || c.course));
+  pushLine(lines, "Completion Status", asText(c.completionStatus));
+  pushLine(lines, "Expected Completion Year", asText(c.pursuingIn));
+  pushLine(lines, "Completion Year", asText(c.completionYear));
+  pushLine(lines, "Passing Year", asText(c.passingYear));
+
+  pushSection(lines, "Employment & Salary");
+  pushLine(
+    lines,
+    "Current / Last Job Profile",
+    asText(c.currentProfile || c.customCurrentDepartment || c.currentDepartment)
+  );
+  pushLine(
+    lines,
+    "Current Department",
+    asText(c.currentDepartment || c.customCurrentDepartment)
+  );
+  pushLine(
+    lines,
+    "Company (Latest Role)",
+    asText(c.companyProfile || c.customCompanyProfile)
+  );
+  pushLine(lines, "Current / Last Drawn Salary", formatRupee(c.currentSalary));
+  pushLine(lines, "Expected Salary", formatRupee(c.salaryExpectation));
+  pushLine(lines, "Jobs Interested In", asText(c.jobInterestedIn));
+
+  if (jobApp) {
+    pushLine(lines, "Currently Working", asText(jobApp.currentlyWorking));
+    const primary = formatEmploymentPeriod(jobApp.primaryEmployment, "Primary employment");
+    if (primary) lines.push(primary);
+    (jobApp.additionalExperiences || []).forEach((exp, idx) => {
+      const block = formatEmploymentPeriod(exp, `Previous experience ${idx + 1}`);
+      if (block) lines.push(block);
+    });
+    if (hasCopyValue(jobApp.about)) {
+      lines.push("");
+      lines.push("About (Job Application):");
+      lines.push(jobApp.about.trim());
+    }
+    pushLine(
+      lines,
+      "Application Submitted On",
+      asText(jobApp.submittedAt, (d) => formatLongDateAndTime(d))
+    );
+  }
+
+  pushSection(lines, "Preferences");
+  pushLine(lines, "English Fluency Level", asText(c.communication));
+  pushLine(lines, "Notice Period", asText(c.noticePeriod));
+  pushLine(lines, "Preferred Shift", asText(c.shift));
+  pushLine(lines, "Relocation", asText(c.relocation));
+  pushLine(lines, "Work Mode", asText(c.workMode));
+
+  pushSection(lines, "CRM & Status");
+  pushLine(lines, "Source", asText(c.source));
+  pushLine(lines, "Registered / Contacted By", asText(c.lastRegisteredByName));
+  pushLine(
+    lines,
+    "Record Created On",
+    asText(c.createdAt, (d) => formatLongDateAndTime(d))
+  );
+  pushLine(
+    lines,
+    "Last Updated On",
+    asText(c.updatedAt, (d) => formatLongDateAndTime(d))
+  );
+  pushLine(lines, "Call Status", asText(c.callStatus));
+  pushLine(lines, "Data Saved", asText(c.dataSaved));
+  pushLine(lines, "Total Call Time", getTotalCallDurationText(c.employeeCallHistory));
+
+  if (hasCopyValue(c.jdReferenceCompany)) {
+    pushLine(lines, "Company JD", c.jdReferenceCompany);
+  }
+  if (hasCopyValue(c.jdReferenceProcess)) {
+    pushLine(lines, "JD Process", c.jdReferenceProcess);
+  }
+
+  const statusLower = String(c.callStatus || "").toLowerCase();
+  if (statusLower === "lineup") {
+    pushLine(lines, "Lineup Company", asText(c.lineupCompany || c.customLineupCompany));
+    pushLine(lines, "Lineup Process", asText(c.lineupProcess || c.customLineupProcess));
+    pushLine(lines, "Lineup Date", asText(c.lineupDate, (d) => formatLongDate(d)));
+    pushLine(lines, "Interview Date", asText(c.interviewDate, (d) => formatLongDate(d)));
+  }
+  if (statusLower === "walkin at infidea") {
+    pushLine(lines, "Walk-in Date", asText(c.walkinDate, (d) => formatLongDate(d)));
+  }
+
+  const summaryLines = getCallSummaryLines(c.callSummary);
+  if (summaryLines.length) {
+    pushSection(lines, "Profile Summary");
+    summaryLines.forEach((item, index) => {
+      lines.push(`${index + 1}. ${item}`);
+    });
+  }
+
+  const historyBlock = formatCallHistoryBlock(c.employeeCallHistory);
+  if (historyBlock) {
+    pushSection(lines, "Call History");
+    lines.push(historyBlock);
+  }
+
+  return lines.join("\n").trim();
+};
+
+/**
+ * Compact tab-separated row (legacy — Lineups / Walk-ins bulk paste).
  */
 export const formatCandidateForClipboard = (candidate, options = {}) => {
   const {
-    nameField = 'name',
-    mobileField = 'mobileNo',
-    whatsappField = 'whatsappNo',
+    nameField = "name",
+    mobileField = "mobileNo",
+    whatsappField = "whatsappNo",
   } = options;
 
-  // Handle different field names (candidateName for lineups, name for candidates)
-  const name = candidate?.[nameField] || candidate?.candidateName || candidate?.name || '';
-  
-  // Handle different mobile field names (contactNumber for lineups, mobileNo for candidates)
-  const mobileNo = candidate?.[mobileField] || candidate?.contactNumber || candidate?.mobileNo || '';
-  
-  // Handle whatsapp field
-  const whatsappNo = candidate?.[whatsappField] && candidate[whatsappField] !== "-" 
-    ? candidate[whatsappField] 
-    : (candidate?.whatsappNo && candidate.whatsappNo !== "-" ? candidate.whatsappNo : '');
+  const name = candidate?.[nameField] || candidate?.candidateName || candidate?.name || "";
 
-  // Tab-separated format for Excel (will paste into 3 columns)
+  const mobileNo =
+    candidate?.[mobileField] || candidate?.contactNumber || candidate?.mobileNo || "";
+
+  const whatsappNo =
+    candidate?.[whatsappField] && candidate[whatsappField] !== "-"
+      ? candidate[whatsappField]
+      : candidate?.whatsappNo && candidate.whatsappNo !== "-"
+        ? candidate.whatsappNo
+        : "";
+
   return `${name}\t${mobileNo}\t${whatsappNo}`;
 };
 
 /**
  * Copy a single candidate's data to clipboard
- * @param {Object} candidate - The candidate object
- * @param {Object} options - Configuration options for field names
- * @param {Event} event - Optional event to stop propagation
- * @returns {Promise<boolean>} - Whether the copy was successful
+ * @param {Object} options.format - "callDetails" for full CRM profile, default compact row
  */
 export const copySingleCandidate = async (candidate, options = {}, event = null) => {
   if (event) {
@@ -53,11 +304,23 @@ export const copySingleCandidate = async (candidate, options = {}, event = null)
     return false;
   }
 
-  const dataToCopy = formatCandidateForClipboard(candidate, options);
+  const dataToCopy =
+    options.format === "callDetails"
+      ? formatCallDetailsCandidateForClipboard(candidate)
+      : formatCandidateForClipboard(candidate, options);
+
+  if (!hasCopyValue(dataToCopy)) {
+    notifyError("No candidate data to copy");
+    return false;
+  }
 
   try {
     await navigator.clipboard.writeText(dataToCopy);
-    notifySuccess("Copied to clipboard!");
+    notifySuccess(
+      options.format === "callDetails"
+        ? "All candidate details copied!"
+        : "Copied to clipboard!"
+    );
     return true;
   } catch (err) {
     console.error("Failed to copy candidate data:", err);
@@ -68,32 +331,28 @@ export const copySingleCandidate = async (candidate, options = {}, event = null)
 
 /**
  * Copy multiple candidates' data to clipboard
- * @param {string[]} selectedIds - Array of selected candidate IDs
- * @param {Object[]} allCandidates - Array of all candidate objects
- * @param {Object} options - Configuration options
- * @param {string} options.idField - Field name for candidate ID (default: '_id')
- * @param {string} options.nameField - Field name for candidate name
- * @param {string} options.mobileField - Field name for mobile number
- * @param {string} options.whatsappField - Field name for whatsapp number
- * @returns {Promise<boolean>} - Whether the copy was successful
  */
 export const copyMultipleCandidates = async (selectedIds, allCandidates, options = {}) => {
-  const { idField = '_id', ...formatOptions } = options;
+  const { idField = "_id", format, ...formatOptions } = options;
 
   if (!selectedIds || selectedIds.length === 0) {
     notifyError("No candidates selected");
     return false;
   }
 
-  // Get candidate data for each selected ID
+  const isFullProfile = format === "callDetails";
+  const betweenSeparator = isFullProfile ? `\n\n${"=".repeat(48)}\n\n` : "\n";
+
   const candidatesData = selectedIds
-    .map(candidateId => {
-      const candidate = allCandidates.find(c => c[idField] === candidateId);
+    .map((candidateId) => {
+      const candidate = allCandidates.find((c) => c[idField] === candidateId);
       if (!candidate) return null;
-      return formatCandidateForClipboard(candidate, formatOptions);
+      return isFullProfile
+        ? formatCallDetailsCandidateForClipboard(candidate)
+        : formatCandidateForClipboard(candidate, formatOptions);
     })
-    .filter(Boolean) // Remove any null values
-    .join('\n'); // Join with newline - each candidate on a new line
+    .filter(Boolean)
+    .join(betweenSeparator);
 
   if (!candidatesData) {
     notifyError("Could not find selected candidates");
@@ -103,7 +362,11 @@ export const copyMultipleCandidates = async (selectedIds, allCandidates, options
   try {
     await navigator.clipboard.writeText(candidatesData);
     const count = selectedIds.length;
-    notifySuccess(`${count} candidate${count !== 1 ? 's' : ''} copied to clipboard!`);
+    notifySuccess(
+      isFullProfile
+        ? `Full details copied for ${count} candidate${count !== 1 ? "s" : ""}!`
+        : `${count} candidate${count !== 1 ? "s" : ""} copied to clipboard!`
+    );
     return true;
   } catch (err) {
     console.error("Failed to copy candidate data:", err);
@@ -114,55 +377,34 @@ export const copyMultipleCandidates = async (selectedIds, allCandidates, options
 
 /**
  * React hook for managing candidate selection and copy functionality
- * @returns {Object} Selection state and handlers
  */
 export const createSelectionHandlers = (setSelectedCandidates, setSelectAll) => {
-  /**
-   * Handle select all checkbox
-   * @param {Object[]} visibleCandidates - Currently visible candidates
-   * @param {boolean} currentSelectAll - Current select all state
-   * @param {string} idField - Field name for candidate ID
-   */
-  const handleSelectAll = (visibleCandidates, currentSelectAll, idField = '_id') => {
+  const handleSelectAll = (visibleCandidates, currentSelectAll, idField = "_id") => {
     if (currentSelectAll) {
-      // If currently all selected, deselect all
       setSelectedCandidates([]);
     } else {
-      // Select all currently visible candidates
-      const visibleIds = visibleCandidates.map(candidate => candidate[idField]);
+      const visibleIds = visibleCandidates.map((candidate) => candidate[idField]);
       setSelectedCandidates(visibleIds);
     }
     setSelectAll(!currentSelectAll);
   };
 
-  /**
-   * Handle individual candidate selection
-   * @param {string} candidateId - The candidate ID
-   * @param {boolean} isSelected - Whether to select or deselect
-   * @param {Object[]} visibleCandidates - Currently visible candidates
-   * @param {string} idField - Field name for candidate ID
-   */
-  const handleCandidateSelection = (candidateId, isSelected, visibleCandidates, idField = '_id') => {
+  const handleCandidateSelection = (candidateId, isSelected, visibleCandidates, idField = "_id") => {
     if (isSelected) {
-      setSelectedCandidates(prev => [...prev, candidateId]);
-      // Check if all visible candidates are now selected
-      const visibleIds = visibleCandidates.map(c => c[idField]);
-      setSelectedCandidates(prev => {
+      setSelectedCandidates((prev) => {
         const newSelected = [...prev, candidateId];
-        if (visibleIds.every(id => newSelected.includes(id))) {
+        const visibleIds = visibleCandidates.map((c) => c[idField]);
+        if (visibleIds.every((id) => newSelected.includes(id))) {
           setSelectAll(true);
         }
         return newSelected;
       });
     } else {
-      setSelectedCandidates(prev => prev.filter(id => id !== candidateId));
+      setSelectedCandidates((prev) => prev.filter((id) => id !== candidateId));
       setSelectAll(false);
     }
   };
 
-  /**
-   * Clear all selections
-   */
   const clearSelection = () => {
     setSelectedCandidates([]);
     setSelectAll(false);
@@ -176,9 +418,9 @@ export const createSelectionHandlers = (setSelectedCandidates, setSelectAll) => 
 };
 
 export default {
+  formatCallDetailsCandidateForClipboard,
   formatCandidateForClipboard,
   copySingleCandidate,
   copyMultipleCandidates,
   createSelectionHandlers,
 };
-

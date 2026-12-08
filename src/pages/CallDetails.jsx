@@ -30,11 +30,27 @@ import {
   experienceOptions,
   genderOptions,
   communicationOptions,
-  shiftPreferenceOptions
+  shiftPreferenceOptions,
+  salaryRangeOptions,
+  noticePeriodOptions,
 } from "@/utils/optionsData";
 import { copyMultipleCandidates } from "@/utils/copyUtils";
 
 const DEFAULT_ITEMS_PER_PAGE = 10;
+
+const mergeFilterOptionValues = (...lists) => {
+  const map = new Map();
+  lists.flat().forEach((item) => {
+    if (item == null) return;
+    const value = String(item).trim();
+    if (!value || value === "-") return;
+    const key = value.toLowerCase();
+    if (!map.has(key)) map.set(key, value);
+  });
+  return [...map.values()].sort((a, b) =>
+    a.localeCompare(b, undefined, { sensitivity: "base" })
+  );
+};
 
 const CallDetails = () => {
   const [selectedCall, setSelectedCall] = useState(null);
@@ -52,6 +68,10 @@ const CallDetails = () => {
     qualification: [],
     locality: [],
     dataSaved: [],
+    state: [],
+    city: [],
+    salaryRange: [],
+    noticePeriod: [],
   });
   const [mobileNumber, setMobileNumber] = useState("");
   const [mobileError, setMobileError] = useState("");
@@ -115,6 +135,11 @@ const CallDetails = () => {
   // Add states for API data
   const [qualifications, setQualifications] = useState([]);
   const [localities, setLocalities] = useState([]);
+  const [candidateFilterOptions, setCandidateFilterOptions] = useState({
+    states: [],
+    cities: [],
+    noticePeriods: [],
+  });
   
   // Employee filter state (for admin only) - supports multiple employee IDs
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState([]);
@@ -139,6 +164,16 @@ const CallDetails = () => {
         setApiData(response);
         setTotalCandidates(response?.totalCandidates || 0);
         setTotalPages(response?.totalPages || 0);
+        if (response?.filterOptions) {
+          setCandidateFilterOptions({
+            states: mergeFilterOptionValues(response.filterOptions.states),
+            cities: mergeFilterOptionValues(response.filterOptions.cities),
+            noticePeriods: mergeFilterOptionValues(
+              response.filterOptions.noticePeriods,
+              noticePeriodOptions.map((o) => o.value)
+            ),
+          });
+        }
         setError("");
       } catch (err) {
         setError(err.message || "Failed to fetch candidates");
@@ -166,6 +201,36 @@ const CallDetails = () => {
         if (localitiesRes && Array.isArray(localitiesRes)) {
           setLocalities(localitiesRes);
         }
+
+        const [filterOptionsRes, statesRes] = await Promise.all([
+          EmployeeServices.getCandidateFilterOptions(selectedEmployeeIds),
+          EmployeeServices.getStates(),
+        ]);
+
+        const data = filterOptionsRes?.data ?? filterOptionsRes;
+        const masterStates = Array.isArray(statesRes)
+          ? statesRes.map((s) => s?.name || s).filter(Boolean)
+          : [];
+
+        if (data && typeof data === "object") {
+          setCandidateFilterOptions({
+            states: mergeFilterOptionValues(data.states, masterStates),
+            cities: mergeFilterOptionValues(data.cities),
+            noticePeriods: mergeFilterOptionValues(
+              data.noticePeriods,
+              noticePeriodOptions.map((o) => o.value)
+            ),
+          });
+        } else if (masterStates.length > 0) {
+          setCandidateFilterOptions((prev) => ({
+            ...prev,
+            states: mergeFilterOptionValues(prev.states, masterStates),
+            noticePeriods: mergeFilterOptionValues(
+              prev.noticePeriods,
+              noticePeriodOptions.map((o) => o.value)
+            ),
+          }));
+        }
       } catch (error) {
         console.error("Error fetching filter data:", error);
         toast.error("Failed to load filter options");
@@ -173,7 +238,7 @@ const CallDetails = () => {
     };
 
     fetchFilterData();
-  }, []);
+  }, [refreshKey, selectedEmployeeIds]);
 
 
   // Date range handlers
@@ -288,6 +353,10 @@ const CallDetails = () => {
       qualification: [],
       locality: [],
       dataSaved: [],
+      state: [],
+      city: [],
+      salaryRange: [],
+      noticePeriod: [],
     });
     setFilterSearchTerm(""); // Clear filter search term
     setItemsPerPage(DEFAULT_ITEMS_PER_PAGE);
@@ -868,6 +937,36 @@ const CallDetails = () => {
     label: locality.name || locality
   }));
 
+  const stateOptions = useMemo(
+    () =>
+      mergeFilterOptionValues(candidateFilterOptions.states).map((state) => ({
+        value: state,
+        label: state,
+      })),
+    [candidateFilterOptions.states]
+  );
+
+  const cityOptions = useMemo(
+    () =>
+      mergeFilterOptionValues(candidateFilterOptions.cities).map((city) => ({
+        value: city,
+        label: city,
+      })),
+    [candidateFilterOptions.cities]
+  );
+
+  const noticePeriodFilterOptions = useMemo(
+    () =>
+      mergeFilterOptionValues(
+        candidateFilterOptions.noticePeriods,
+        noticePeriodOptions.map((o) => o.value)
+      ).map((period) => ({
+        value: period,
+        label: period,
+      })),
+    [candidateFilterOptions.noticePeriods]
+  );
+
   // Data Saved options
   const dataSavedOptions = [
     { value: "Saved", label: "Yes" },
@@ -910,6 +1009,27 @@ const CallDetails = () => {
       name: "locality",
       label: "Locality",
       options: localityOptions
+    },
+    {
+      name: "state",
+      label: "State",
+      options: stateOptions,
+    },
+    {
+      name: "city",
+      label: "City",
+      options: cityOptions,
+      emptyLabel: "No cities found in candidate records yet",
+    },
+    {
+      name: "salaryRange",
+      label: "Salary Range",
+      options: salaryRangeOptions,
+    },
+    {
+      name: "noticePeriod",
+      label: "Notice Period",
+      options: noticePeriodFilterOptions,
     },
     {
       name: "dataSaved",
@@ -1105,9 +1225,7 @@ const CallDetails = () => {
   // Add function to handle copying selected candidate data (uses reusable utility)
   const handleCopySelectedNumbers = async () => {
     await copyMultipleCandidates(selectedCandidates, filteredData, {
-      nameField: 'name',
-      mobileField: 'mobileNo',
-      whatsappField: 'whatsappNo'
+      format: "callDetails",
     });
   };
 
@@ -1415,24 +1533,30 @@ const CallDetails = () => {
                             
                             {activeFilterColumn === column.name && (
                               <div className="ml-2 mt-1 border-l-2 border-gray-200 dark:border-gray-600 pl-2 max-h-40 overflow-y-auto">
-                                {column.options.map(option => (
-                                  <div 
-                                    key={option.value}
-                                    className="flex items-center px-2 py-1 text-xs hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer text-gray-700 dark:text-gray-300"
-                                    onClick={() => handleFilterChange(column.name, option.value)}
-                                  >
-                                    <div className={`w-4 h-4 mr-2 flex items-center justify-center border rounded ${
-                                      filters[column.name].includes(option.value) 
-                                        ? 'bg-blue-500 border-blue-500 dark:bg-blue-600 dark:border-blue-600' 
-                                        : 'border-gray-300 dark:border-gray-500'
-                                    }`}>
-                                      {filters[column.name].includes(option.value) && 
-                                        <FaCheck className="text-white text-xs" />
-                                      }
+                                {column.options.length > 0 ? (
+                                  column.options.map(option => (
+                                    <div 
+                                      key={option.value}
+                                      className="flex items-center px-2 py-1 text-xs hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer text-gray-700 dark:text-gray-300"
+                                      onClick={() => handleFilterChange(column.name, option.value)}
+                                    >
+                                      <div className={`w-4 h-4 mr-2 flex items-center justify-center border rounded ${
+                                        filters[column.name].includes(option.value) 
+                                          ? 'bg-blue-500 border-blue-500 dark:bg-blue-600 dark:border-blue-600' 
+                                          : 'border-gray-300 dark:border-gray-500'
+                                      }`}>
+                                        {filters[column.name].includes(option.value) && 
+                                          <FaCheck className="text-white text-xs" />
+                                        }
+                                      </div>
+                                      <span>{option.label}</span>
                                     </div>
-                                    <span>{option.label}</span>
+                                  ))
+                                ) : (
+                                  <div className="px-2 py-2 text-xs text-gray-500 dark:text-gray-400">
+                                    {column.emptyLabel || "No options available"}
                                   </div>
-                                ))}
+                                )}
                               </div>
                             )}
                           </div>

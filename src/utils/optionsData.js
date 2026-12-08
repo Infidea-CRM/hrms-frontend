@@ -580,6 +580,16 @@ export const workModeOptions = [
   { value: "Any Mode", label: "Any Mode" },
 ];
 
+// Expected salary range buckets (Call Details filters — parsed from salaryExpectation)
+export const salaryRangeOptions = [
+  { value: "0-15000", label: "Up to ₹15,000" },
+  { value: "15001-25000", label: "₹15,001 – ₹25,000" },
+  { value: "25001-40000", label: "₹25,001 – ₹40,000" },
+  { value: "40001-60000", label: "₹40,001 – ₹60,000" },
+  { value: "60001-100000", label: "₹60,001 – ₹1,00,000" },
+  { value: "100001+", label: "Above ₹1,00,000" },
+];
+
 // Notice Period options
 export const noticePeriodOptions = [
   { value: "Immediate Joiner", label: "Immediate Joiner" },

@@ -1,6 +1,10 @@
+import { createRequire } from "module";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import cssInjectedByJsPlugin from "vite-plugin-css-injected-by-js";
+
+const require = createRequire(import.meta.url);
+const { resolveCrmApiBase } = require("./shared/resolveCrmApiBase.cjs");
 import { VitePWA } from "vite-plugin-pwa";
 import compression from "vite-plugin-compression2";
 import { visualizer } from "rollup-plugin-visualizer";
@@ -10,7 +14,11 @@ import path from "path";
 
 dns.setDefaultResultOrder("verbatim");
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
+  const resolvedCrmApiBase = resolveCrmApiBase(env) || "";
+
+  return {
   // root: "./", // Set the root directory of your project
   // base: "/", // Set the base URL path for your application
 
@@ -114,13 +122,10 @@ export default defineConfig({
     },
   },
   define: {
-    // Only expose specific environment variables that are needed for the client
-    // Replace with your required environment variables
     "process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV),
     "process.env.VITE_API_URL": JSON.stringify(process.env.VITE_API_URL),
-    // Add any other environment variables your app needs with the VITE_ prefix
-    // 'process.env.VITE_APP_TITLE': JSON.stringify(process.env.VITE_APP_TITLE),
-    // global: {}, //enable this when running on dev/local mode
+    "import.meta.env.VITE_RESOLVED_CRM_API_BASE_URL":
+      JSON.stringify(resolvedCrmApiBase),
   },
 
   resolve: {
@@ -134,4 +139,5 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/setupTest.js"],
   },
+  };
 });

@@ -102,6 +102,11 @@ export default defineConfig({
 
   server: {
     proxy: {
+      "/api/public/job-application": {
+        target: "http://localhost:5300",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, "/crm/api"),
+      },
       "/api/": {
         target: "http://localhost:5065",
         changeOrigin: true,

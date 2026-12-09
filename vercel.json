@@ -12,7 +12,7 @@
       "permanent": false
     },
     {
-      "source": "/((?!job-application-form/?$|assets(?:/|$)|@/assets(?:/|$)|%40/assets(?:/|$)|favicon\\.ico$|favicon\\.png$|robots\\.txt$|manifest\\.webmanifest$|.*\\.(?:js|css|mjs|ico|png|svg|webp|gif|woff2?|txt|map|json)$).+)",
+      "source": "/((?!job-application-form/?$|api(?:/|$)|crm(?:/|$)|public(?:/|$)|assets(?:/|$)|@/assets(?:/|$)|%40/assets(?:/|$)|favicon\\.ico$|favicon\\.png$|robots\\.txt$|manifest\\.webmanifest$|.*\\.(?:js|css|mjs|ico|png|svg|webp|gif|woff2?|txt|map|json)$).+)",
       "has": [
         {
           "type": "host",

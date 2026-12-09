@@ -1,7 +1,9 @@
-const baseUrl = import.meta.env.VITE_APP_API_BASE_URL;
+import { resolveJobApplicationSubmitUrl } from "@/utils/resolveJobApplicationSubmitUrl";
 
 export async function submitJobApplication(payload) {
-  const response = await fetch(`${baseUrl}/public/job-application`, {
+  const url = resolveJobApplicationSubmitUrl();
+
+  const response = await fetch(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -10,11 +12,22 @@ export async function submitJobApplication(payload) {
     body: JSON.stringify(payload),
   });
 
+  const contentType = response.headers.get("content-type") || "";
   let body = {};
-  try {
-    body = await response.json();
-  } catch {
-    body = { message: "Unexpected server response" };
+
+  if (contentType.includes("application/json")) {
+    try {
+      body = await response.json();
+    } catch {
+      body = { message: "Unexpected server response" };
+    }
+  } else {
+    body = {
+      message:
+        response.status === 405
+          ? "Submission could not reach the server. Please refresh and try again."
+          : "Unexpected server response",
+    };
   }
 
   if (!response.ok) {

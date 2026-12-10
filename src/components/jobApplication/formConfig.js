@@ -62,7 +62,7 @@ export const GENDER_OPTIONS = [
   { value: OTHER, label: "Other (Please Specify)" },
 ];
 
-export const EXPERIENCE_TYPES = ["Fresher", "Experienced"];
+export const EXPERIENCE_TYPES = ["Fresher", "Experienced", OTHER];
 
 export const YES_NO_OPTIONS = [
   { value: "Yes", label: "Yes" },
@@ -77,7 +77,7 @@ export const COURSES_BY_QUALIFICATION = {
   "Post Graduate": ["MBA", "MCA", "MCom", "MSc", "MA", "MTech", OTHER],
 };
 
-export const COMPLETION_STATUS = ["Completed", "Pursuing"];
+export const COMPLETION_STATUS = ["Completed", "Pursuing", OTHER];
 
 export const NOTICE_PERIODS = [
   "Immediate Joiner",
@@ -107,10 +107,11 @@ export const ENGLISH_LEVELS = [
  */
 export const getYearOptions = (status) => {
   const current = new Date().getFullYear();
-  if (status === "Pursuing") {
-    return Array.from({ length: 9 }, (_, i) => String(current + i));
-  }
-  return Array.from({ length: current - 1979 }, (_, i) => String(current - i));
+  const years =
+    status === "Pursuing"
+      ? Array.from({ length: 9 }, (_, i) => String(current + i))
+      : Array.from({ length: current - 1979 }, (_, i) => String(current - i));
+  return [...years, OTHER];
 };
 
 /* ------------------------------- Form state -------------------------------- */
@@ -141,6 +142,7 @@ export const initialData = {
 
   // Step 2 - Work experience
   experienceType: "",
+  experienceTypeOther: "",
   currentlyWorking: "",
   currentCompany: "",
   currentDesignation: "",
@@ -155,11 +157,15 @@ export const initialData = {
   course: "",
   courseOther: "",
   completionStatus: "",
+  completionStatusOther: "",
   completionYear: "",
+  completionYearOther: "",
 
   // Step 4 - Location
   state: "",
+  stateOther: "",
   city: "",
+  cityOther: "",
   locality: "",
   localityOther: "",
 

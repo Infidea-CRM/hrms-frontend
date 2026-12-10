@@ -10,6 +10,7 @@ export const firstStepForServerErrors = (errors = {}) => {
       ["fullName", "fatherName", "mobile", "whatsapp", "email", "dob", "gender", "genderOther"],
       [
         "experienceType",
+        "experienceTypeOther",
         "currentlyWorking",
         "currentCompany",
         "currentDesignation",
@@ -24,9 +25,11 @@ export const firstStepForServerErrors = (errors = {}) => {
         "course",
         "courseOther",
         "completionStatus",
+        "completionStatusOther",
         "completionYear",
+        "completionYearOther",
       ],
-      ["state", "city", "locality", "localityOther"],
+      ["state", "stateOther", "city", "cityOther", "locality", "localityOther"],
       [
         "jobInterest",
         "expectedSalary",

@@ -26,6 +26,11 @@
   color: #94a3b8;
 }
 
+.jaf-root .jaf-choice-btn--active,
+.jaf-root .jaf-choice-btn--active svg {
+  color: #fff !important;
+}
+
 .jaf-root .react-datepicker-wrapper {
   display: block;
   width: 100%;

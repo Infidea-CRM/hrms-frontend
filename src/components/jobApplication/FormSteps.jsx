@@ -450,13 +450,6 @@ export const LocationStep = ({ data, bind }) => {
           />
         )}
       </FieldGrid>
-      <p className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
-        <FiInfo className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-        <span>
-          City and locality lists are a limited sample for this preview and will be replaced with
-          complete data during CRM integration.
-        </span>
-      </p>
     </div>
   );
 };

@@ -122,6 +122,7 @@ export const createExperienceRecord = () => {
   return {
     id: `exp-${Date.now()}-${recordCounter}`,
     company: "",
+    designation: "",
     salary: "",
     from: null,
     to: null,

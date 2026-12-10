@@ -437,6 +437,10 @@ const formatCallHistory = (callDurationHistory) => {
                           <dd className="text-sm font-medium">{exp.company || "—"}</dd>
                         </div>
                         <div>
+                          <dt className="text-xs text-gray-500">Designation</dt>
+                          <dd className="text-sm font-medium">{exp.designation || "—"}</dd>
+                        </div>
+                        <div>
                           <dt className="text-xs text-gray-500">Salary</dt>
                           <dd className="text-sm font-medium">{formatRupees(exp.salary)}</dd>
                         </div>

@@ -23,6 +23,7 @@ export const buildSubmitPayload = (data, submissionToken) => ({
   previousExperiences: (data.previousExperiences || []).map((rec) => ({
     id: rec.id,
     company: rec.company,
+    designation: rec.designation,
     salary: rec.salary,
     from: toIso(rec.from),
     to: toIso(rec.to),

@@ -114,6 +114,7 @@ const validateExperience = (d) => {
 
   d.previousExperiences.forEach((rec) => {
     if (isBlank(rec.company)) e[`exp.${rec.id}.company`] = "Company name is required";
+    if (isBlank(rec.designation)) e[`exp.${rec.id}.designation`] = "Designation is required";
     validateDuration(
       rec.from,
       rec.to,

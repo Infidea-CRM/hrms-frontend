@@ -264,8 +264,15 @@ export const ExperienceStep = ({ data, update, bind, bindRecord, addRecord, remo
                       maxLength={100}
                     />
                     <TextField
+                      {...bindRecord(rec.id, "designation")}
+                      label="Designation"
+                      required
+                      placeholder="Enter designation"
+                      maxLength={100}
+                    />
+                    <TextField
                       {...bindRecord(rec.id, "salary")}
-                      label="Salary"
+                      label="Salary (Monthly)"
                       prefix="₹"
                       inputMode="numeric"
                       placeholder="Enter amount"

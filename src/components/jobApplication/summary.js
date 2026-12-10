@@ -67,6 +67,7 @@ export const buildSummary = (d) => {
           `Previous Experience ${i + 1}`,
           [
             rec.company.trim(),
+            rec.designation.trim(),
             duration(rec.from, rec.to, false),
             rupees(rec.salary),
           ]

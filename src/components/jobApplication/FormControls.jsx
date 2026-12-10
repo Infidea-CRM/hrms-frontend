@@ -543,15 +543,15 @@ export const ChoiceGroup = ({ id, label, required, error, value, onChange, optio
             aria-checked={active}
             onClick={() => onChange(o.value)}
             className={cx(
-              "jaf-field-control flex h-12 sm:h-11 items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a5d96]/40",
+              "flex h-12 sm:h-11 items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a5d96]/40",
               active
-                ? "border-[#1a5d96] bg-[#1a5d96] text-white shadow-md"
+                ? "jaf-choice-btn--active border-[#1a5d96] bg-[#1a5d96] shadow-md"
                 : error
                 ? "border-red-300 bg-white text-slate-700 hover:border-red-400"
                 : "border-slate-300 bg-white text-slate-700 hover:border-[#1a5d96] hover:bg-[#f4f8fc]"
             )}
           >
-            {active && <FiCheck className="h-4 w-4" aria-hidden="true" />}
+            {active && <FiCheck className="h-4 w-4 shrink-0" aria-hidden="true" />}
             {o.label}
           </button>
         );

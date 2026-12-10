@@ -82,6 +82,9 @@ const validateExperience = (d) => {
     e.experienceType = "Select Fresher or Experienced";
     return e;
   }
+  if (d.experienceType === OTHER && isBlank(d.experienceTypeOther)) {
+    e.experienceTypeOther = "Please specify your experience type";
+  }
   if (d.experienceType !== "Experienced") return e;
 
   if (!d.currentlyWorking) {
@@ -126,6 +129,10 @@ const validateExperience = (d) => {
 const validateEducation = (d) => {
   const e = {};
 
+  if (d.completionStatus === OTHER && isBlank(d.completionStatusOther)) {
+    e.completionStatusOther = "Please specify completion status";
+  }
+
   if (d.qualification === OTHER && isBlank(d.qualificationOther)) {
     e.qualificationOther = "Please specify your qualification";
   }
@@ -139,12 +146,16 @@ const validateEducation = (d) => {
     if (!valid.includes(d.course)) e.course = "Please select a valid course";
   }
 
-  if (d.completionStatus) {
+  if (d.completionStatus && d.completionStatus !== OTHER) {
     if (isBlank(d.completionYear)) {
       e.completionYear =
         d.completionStatus === "Pursuing"
           ? "Expected completion year is required"
           : "Completion year is required";
+    } else if (d.completionYear === OTHER) {
+      const y = String(d.completionYearOther || "").trim();
+      if (!y) e.completionYearOther = "Please specify the year";
+      else if (!/^\d{4}$/.test(y)) e.completionYearOther = "Enter a valid 4-digit year";
     } else if (!getYearOptions(d.completionStatus).includes(d.completionYear)) {
       e.completionYear = "Please select a valid year";
     }
@@ -155,7 +166,17 @@ const validateEducation = (d) => {
 
 const validateLocation = (d) => {
   const e = {};
-  if (d.locality === OTHER && isBlank(d.localityOther)) {
+  if (d.state === OTHER && isBlank(d.stateOther)) {
+    e.stateOther = "Please specify your state";
+  }
+  if (d.state === OTHER && isBlank(d.cityOther)) {
+    e.cityOther = "City is required";
+  } else if (d.state && d.state !== OTHER && d.city === OTHER && isBlank(d.cityOther)) {
+    e.cityOther = "Please specify your city";
+  }
+  if (d.state === OTHER && isBlank(d.localityOther)) {
+    e.localityOther = "Please specify your locality";
+  } else if (d.locality === OTHER && isBlank(d.localityOther)) {
     e.localityOther = "Please specify your locality";
   }
   return e;

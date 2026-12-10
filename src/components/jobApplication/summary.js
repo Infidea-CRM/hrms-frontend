@@ -42,7 +42,9 @@ export const buildSummary = (d) => {
     ],
   });
 
-  const experienceRows = [row("Fresher / Experienced", d.experienceType)];
+  const experienceRows = [
+    row("Fresher / Experienced", resolveOther(d.experienceType, d.experienceTypeOther.trim())),
+  ];
   if (d.experienceType === "Experienced") {
     const working = d.currentlyWorking === "Yes";
     experienceRows.push(row("Currently Working", d.currentlyWorking));
@@ -51,7 +53,10 @@ export const buildSummary = (d) => {
       row(working ? "Current Designation" : "Last Designation", d.currentDesignation.trim())
     );
     experienceRows.push(
-      row(working ? "Current Salary" : "Last Drawn Salary", rupees(d.currentSalary))
+      row(
+        working ? "Current Salary (Monthly)" : "Last Drawn Salary (Monthly)",
+        rupees(d.currentSalary)
+      )
     );
     experienceRows.push(
       row("Duration", duration(d.currentFrom, d.currentTo, working))
@@ -82,12 +87,12 @@ export const buildSummary = (d) => {
         "Course / Specialisation",
         isOtherQualification ? d.courseOther.trim() : resolveOther(d.course, d.courseOther.trim())
       ),
-      row("Completion Status", d.completionStatus),
-      ...(d.completionStatus
+      row("Completion Status", resolveOther(d.completionStatus, d.completionStatusOther.trim())),
+      ...(d.completionStatus && d.completionStatus !== OTHER
         ? [
             row(
               d.completionStatus === "Pursuing" ? "Expected Completion Year" : "Completion Year",
-              d.completionYear
+              resolveOther(d.completionYear, d.completionYearOther.trim())
             ),
           ]
         : []),
@@ -97,9 +102,15 @@ export const buildSummary = (d) => {
   sections.push({
     title: "Location Details",
     rows: [
-      row("State", d.state),
-      row("City", d.city),
-      row("Locality", resolveOther(d.locality, d.localityOther.trim())),
+      row("State", resolveOther(d.state, d.stateOther.trim())),
+      row(
+        "City",
+        d.state === OTHER ? d.cityOther.trim() : resolveOther(d.city, d.cityOther.trim())
+      ),
+      row(
+        "Locality",
+        d.state === OTHER ? d.localityOther.trim() : resolveOther(d.locality, d.localityOther.trim())
+      ),
     ],
   });
 

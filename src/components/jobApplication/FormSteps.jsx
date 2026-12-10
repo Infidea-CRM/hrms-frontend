@@ -140,10 +140,23 @@ export const ExperienceStep = ({ data, update, bind, bindRecord, addRecord, remo
   return (
     <div className="space-y-6">
       <FieldGrid>
-        <SelectField
-          {...bind("experienceType")}
+        <DropdownWithOther
           label="Fresher / Experienced"
           options={EXPERIENCE_TYPES}
+          select={bind("experienceType", {
+            clears: [
+              "experienceTypeOther",
+              "currentlyWorking",
+              "currentCompany",
+              "currentDesignation",
+              "currentSalary",
+              "currentFrom",
+              "currentTo",
+            ],
+          })}
+          other={bind("experienceTypeOther")}
+          otherLabel="Please specify"
+          otherPlaceholder="Describe your experience level"
         />
       </FieldGrid>
 
@@ -186,10 +199,10 @@ export const ExperienceStep = ({ data, update, bind, bindRecord, addRecord, remo
                   />
                   <TextField
                     {...bind("currentSalary")}
-                    label={working ? "Current Salary" : "Last Drawn Salary"}
+                    label={working ? "Current Salary (Monthly)" : "Last Drawn Salary (Monthly)"}
                     prefix="₹"
                     inputMode="numeric"
-                    placeholder="Enter amount"
+                    placeholder="Enter monthly amount"
                     maxLength={9}
                     transform={digitsOnly}
                     hint={formatRupees(data.currentSalary)}
@@ -335,18 +348,28 @@ export const EducationStep = ({ data, bind }) => {
         />
       )}
 
-      <SelectField
-        {...bind("completionStatus", { clears: ["completionYear"] })}
+      <DropdownWithOther
         label="Completion Status"
         options={COMPLETION_STATUS}
+        select={bind("completionStatus", {
+          clears: ["completionStatusOther", "completionYear", "completionYearOther"],
+        })}
+        other={bind("completionStatusOther")}
+        otherLabel="Please specify completion status"
+        otherPlaceholder="e.g. Distance Learning"
       />
 
-      {data.completionStatus && (
-        <SelectField
-          {...bind("completionYear")}
-          label={data.completionStatus === "Pursuing" ? "Expected Completion Year" : "Completion Year"}
+      {data.completionStatus && data.completionStatus !== OTHER && (
+        <DropdownWithOther
+          label={
+            data.completionStatus === "Pursuing" ? "Expected Completion Year" : "Completion Year"
+          }
           required
           options={getYearOptions(data.completionStatus)}
+          select={bind("completionYear", { clears: ["completionYearOther"] })}
+          other={bind("completionYearOther")}
+          otherLabel="Please specify the year"
+          otherPlaceholder="e.g. 2018"
           placeholder="Select year"
           className="jaf-fade-in"
         />
@@ -364,34 +387,61 @@ export const LocationStep = ({ data, bind }) => {
   return (
     <div className="space-y-5">
       <FieldGrid>
-        <SelectField
-          {...bind("state", { clears: ["city", "locality", "localityOther"] })}
+        <DropdownWithOther
           label="State"
-          options={STATES}
+          options={[...STATES, OTHER]}
+          select={bind("state", {
+            clears: ["stateOther", "city", "cityOther", "locality", "localityOther"],
+          })}
+          other={bind("stateOther")}
+          otherLabel="Please specify your state"
+          otherPlaceholder="Enter state / UT"
           placeholder="Select state / UT"
         />
-        <SelectField
-          {...bind("city", { clears: ["locality", "localityOther"] })}
-          label="City"
-          options={cities}
-          disabled={!data.state}
-          placeholder={data.state ? "Select city" : "Select state first"}
-        />
-        <DropdownWithOther
-          label="Locality"
-          options={[...localities, OTHER]}
-          select={bind("locality", { clears: ["localityOther"] })}
-          other={bind("localityOther")}
-          otherLabel="Please specify your locality"
-          otherPlaceholder="Enter your locality"
-          disabled={!data.city}
-          placeholder={data.city ? "Select locality" : "Select city first"}
-          hint={
-            data.city && localities.length === 0
-              ? "No locality list is available for this city. Choose Other to enter it manually."
-              : undefined
-          }
-        />
+        {data.state === OTHER ? (
+          <TextField
+            {...bind("cityOther")}
+            label="City"
+            required
+            placeholder="Enter your city"
+            maxLength={80}
+          />
+        ) : (
+          <DropdownWithOther
+            label="City"
+            options={[...cities, OTHER]}
+            select={bind("city", { clears: ["cityOther", "locality", "localityOther"] })}
+            other={bind("cityOther")}
+            otherLabel="Please specify your city"
+            otherPlaceholder="Enter your city"
+            disabled={!data.state}
+            placeholder={data.state ? "Select city" : "Select state first"}
+          />
+        )}
+        {data.state === OTHER ? (
+          <TextField
+            {...bind("localityOther")}
+            label="Locality"
+            placeholder="Enter your locality"
+            maxLength={80}
+          />
+        ) : (
+          <DropdownWithOther
+            label="Locality"
+            options={[...localities, OTHER]}
+            select={bind("locality", { clears: ["localityOther"] })}
+            other={bind("localityOther")}
+            otherLabel="Please specify your locality"
+            otherPlaceholder="Enter your locality"
+            disabled={!data.city}
+            placeholder={data.city ? "Select locality" : "Select city first"}
+            hint={
+              data.city && localities.length === 0
+                ? "No locality list is available for this city. Choose Other to enter it manually."
+                : undefined
+            }
+          />
+        )}
       </FieldGrid>
       <p className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
         <FiInfo className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

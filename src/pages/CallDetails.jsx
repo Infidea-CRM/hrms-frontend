@@ -1259,7 +1259,8 @@ const CallDetails = () => {
   // Add function to handle copying selected candidate data (uses reusable utility)
   const handleCopySelectedNumbers = async () => {
     await copyMultipleCandidates(selectedCandidates, filteredData, {
-      format: "callDetails",
+      format: "excel",
+      includeHeader: true,
     });
   };
 

@@ -122,11 +122,7 @@ const CandidatesCard = ({
   };
 
   const handleCopyCandidateData = (e, candidate) => {
-    copySingleCandidate(
-      candidate,
-      { format: "callDetails" },
-      e
-    );
+    copySingleCandidate(candidate, { format: "excel" }, e);
   };
 
   const handleCopyField = async (e, text, label) => {
@@ -447,10 +443,10 @@ const CandidatesCard = ({
                     type="button"
                     onClick={(e) => handleCopyCandidateData(e, candidate)}
                     className="cc-text-action"
-                    title="Copy all candidate details"
+                    title="Copy name, phone & WhatsApp (Excel row)"
                   >
                     <MdContentCopy className="cc-text-action-icon" />
-                    Copy All
+                    Copy Contact
                   </button>
                 </div>
               </aside>
@@ -471,7 +467,7 @@ const CandidatesCard = ({
                 <button
                   type="button"
                   className="cc-util-btn"
-                  title="Copy all candidate details"
+                  title="Copy name, phone & WhatsApp (Excel row)"
                   onClick={(e) => handleCopyCandidateData(e, candidate)}
                 >
                   <MdContentCopy />

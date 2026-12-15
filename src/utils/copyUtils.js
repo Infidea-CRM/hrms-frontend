@@ -265,6 +265,58 @@ export const formatCallDetailsCandidateForClipboard = (candidate) => {
   return lines.join("\n").trim();
 };
 
+/** Excel paste: header row + tab-separated columns */
+export const EXCEL_CANDIDATE_HEADERS = [
+  "Candidate Name",
+  "Phone Number",
+  "WhatsApp Number",
+];
+
+const sanitizeExcelCell = (value) => {
+  if (value === null || value === undefined) return "";
+  return String(value).trim().replace(/[\t\r\n]+/g, " ");
+};
+
+/**
+ * One tab-separated row: Name, Phone, WhatsApp (Excel-friendly).
+ */
+export const formatCandidateExcelRow = (candidate, options = {}) => {
+  const {
+    nameField = "name",
+    mobileField = "mobileNo",
+    whatsappField = "whatsappNo",
+  } = options;
+
+  const name = sanitizeExcelCell(
+    candidate?.[nameField] || candidate?.candidateName || candidate?.name
+  );
+  const mobileNo = sanitizeExcelCell(
+    candidate?.[mobileField] || candidate?.contactNumber || candidate?.mobileNo
+  );
+  let whatsappNo = sanitizeExcelCell(candidate?.[whatsappField] || candidate?.whatsappNo);
+  if (whatsappNo === "-" || whatsappNo === "--") whatsappNo = "";
+
+  return [name, mobileNo, whatsappNo].join("\t");
+};
+
+/**
+ * Multiple candidates for Excel: header row + one row per selected id (selection order).
+ */
+export const formatMultipleCandidatesForExcel = (selectedIds, allCandidates, options = {}) => {
+  const { idField = "_id", includeHeader = true, ...rowOptions } = options;
+
+  const rows = (selectedIds || [])
+    .map((candidateId) => allCandidates.find((c) => c[idField] === candidateId))
+    .filter(Boolean)
+    .map((candidate) => formatCandidateExcelRow(candidate, rowOptions));
+
+  if (rows.length === 0) return "";
+
+  return includeHeader
+    ? [EXCEL_CANDIDATE_HEADERS.join("\t"), ...rows].join("\n")
+    : rows.join("\n");
+};
+
 /**
  * Compact tab-separated row (legacy — Lineups / Walk-ins bulk paste).
  */
@@ -307,7 +359,9 @@ export const copySingleCandidate = async (candidate, options = {}, event = null)
   const dataToCopy =
     options.format === "callDetails"
       ? formatCallDetailsCandidateForClipboard(candidate)
-      : formatCandidateForClipboard(candidate, options);
+      : options.format === "excel"
+        ? formatCandidateExcelRow(candidate, options)
+        : formatCandidateForClipboard(candidate, options);
 
   if (!hasCopyValue(dataToCopy)) {
     notifyError("No candidate data to copy");
@@ -319,7 +373,9 @@ export const copySingleCandidate = async (candidate, options = {}, event = null)
     notifySuccess(
       options.format === "callDetails"
         ? "All candidate details copied!"
-        : "Copied to clipboard!"
+        : options.format === "excel"
+          ? "Name, phone & WhatsApp copied!"
+          : "Copied to clipboard!"
     );
     return true;
   } catch (err) {
@@ -341,18 +397,28 @@ export const copyMultipleCandidates = async (selectedIds, allCandidates, options
   }
 
   const isFullProfile = format === "callDetails";
-  const betweenSeparator = isFullProfile ? `\n\n${"=".repeat(48)}\n\n` : "\n";
+  const isExcel = format === "excel";
 
-  const candidatesData = selectedIds
-    .map((candidateId) => {
-      const candidate = allCandidates.find((c) => c[idField] === candidateId);
-      if (!candidate) return null;
-      return isFullProfile
-        ? formatCallDetailsCandidateForClipboard(candidate)
-        : formatCandidateForClipboard(candidate, formatOptions);
-    })
-    .filter(Boolean)
-    .join(betweenSeparator);
+  let candidatesData = "";
+  if (isExcel) {
+    candidatesData = formatMultipleCandidatesForExcel(selectedIds, allCandidates, {
+      idField,
+      includeHeader: formatOptions.includeHeader !== false,
+      ...formatOptions,
+    });
+  } else {
+    const betweenSeparator = isFullProfile ? `\n\n${"=".repeat(48)}\n\n` : "\n";
+    candidatesData = selectedIds
+      .map((candidateId) => {
+        const candidate = allCandidates.find((c) => c[idField] === candidateId);
+        if (!candidate) return null;
+        return isFullProfile
+          ? formatCallDetailsCandidateForClipboard(candidate)
+          : formatCandidateForClipboard(candidate, formatOptions);
+      })
+      .filter(Boolean)
+      .join(betweenSeparator);
+  }
 
   if (!candidatesData) {
     notifyError("Could not find selected candidates");
@@ -365,7 +431,9 @@ export const copyMultipleCandidates = async (selectedIds, allCandidates, options
     notifySuccess(
       isFullProfile
         ? `Full details copied for ${count} candidate${count !== 1 ? "s" : ""}!`
-        : `${count} candidate${count !== 1 ? "s" : ""} copied to clipboard!`
+        : isExcel
+          ? `${count} candidate${count !== 1 ? "s" : ""} copied (Excel format)!`
+          : `${count} candidate${count !== 1 ? "s" : ""} copied to clipboard!`
     );
     return true;
   } catch (err) {
@@ -420,6 +488,9 @@ export const createSelectionHandlers = (setSelectedCandidates, setSelectAll) => 
 export default {
   formatCallDetailsCandidateForClipboard,
   formatCandidateForClipboard,
+  formatCandidateExcelRow,
+  formatMultipleCandidatesForExcel,
+  EXCEL_CANDIDATE_HEADERS,
   copySingleCandidate,
   copyMultipleCandidates,
   createSelectionHandlers,

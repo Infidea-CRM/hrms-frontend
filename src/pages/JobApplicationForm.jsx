@@ -227,16 +227,21 @@ const JobApplicationForm = () => {
   const StepIcon = stepMeta.icon;
 
   return (
-    <div className="jaf-root min-h-screen w-full overflow-x-hidden bg-gradient-to-b from-[#f4f8fc] via-white to-[#fdf3ec] text-slate-900">
+    <div className="jaf-root jaf-page min-h-screen w-full overflow-x-hidden text-slate-900">
+      <div className="jaf-page-deco" aria-hidden="true">
+        <div className="jaf-page-deco__wave jaf-page-deco__wave--left" />
+        <div className="jaf-page-deco__wave jaf-page-deco__wave--right" />
+        <div className="jaf-page-deco__glow jaf-page-deco__glow--orange" />
+        <div className="jaf-page-deco__glow jaf-page-deco__glow--cyan" />
+      </div>
+
       <JobApplicationHero />
 
-      <main className="relative mx-auto max-w-4xl px-3 pb-28 pt-4 sm:px-4 sm:pb-12 sm:pt-6">
+      <main className="relative z-10 mx-auto max-w-5xl px-3 pb-28 sm:px-4 sm:pb-14 md:pb-16">
         <div
           ref={cardRef}
-          className="scroll-mt-4 overflow-visible rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-[#134a78]/10"
+          className="jaf-card scroll-mt-4 overflow-hidden rounded-[1.35rem] border border-white/80 bg-white shadow-[0_24px_64px_rgba(8,32,58,0.35)] sm:rounded-[1.75rem]"
         >
-          <div className="h-1.5 bg-gradient-to-r from-[#1a5d96] via-[#4a90c8] to-[#ee6c2a]" />
-
           {submitted ? (
             <ConfirmationView
               data={data}
@@ -248,19 +253,26 @@ const JobApplicationForm = () => {
             <>
               <StepProgress current={step} completed={completed} onStepClick={goToStep} />
 
-              <form noValidate onSubmit={handleFormSubmit} className="px-4 pb-6 pt-6 sm:px-8 sm:pb-8">
-                <div className="mb-6 flex items-start gap-3 border-b border-slate-100 pb-5 sm:gap-4">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e6f0f9] text-[#1a5d96] sm:h-12 sm:w-12">
+              <form
+                noValidate
+                onSubmit={handleFormSubmit}
+                className="px-4 pb-6 pt-5 sm:px-8 sm:pb-8 sm:pt-7"
+              >
+                <div className="jaf-step-header mb-6 flex items-start gap-3 pb-5 sm:gap-4">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e8f2fa] text-[#1a5d96] sm:h-12 sm:w-12">
                     <StepIcon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[#ee6c2a]">
+                    <p className="text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-slate-500 sm:text-xs">
                       Step {step + 1} of {STEPS.length}
                     </p>
-                    <h2 className="text-lg font-semibold text-slate-900 sm:text-xl" tabIndex={-1}>
+                    <h2
+                      className="mt-0.5 text-lg font-bold text-slate-900 sm:text-[1.35rem]"
+                      tabIndex={-1}
+                    >
                       {stepMeta.title}
                     </h2>
-                    <p className="mt-0.5 text-sm text-slate-500">
+                    <p className="mt-1 text-sm text-slate-500">
                       {stepMeta.subtitle} Fields marked with{" "}
                       <span className="font-bold text-red-500">*</span> are required.
                     </p>
@@ -288,14 +300,14 @@ const JobApplicationForm = () => {
                   />
                 </div>
 
-                <div className="fixed inset-x-0 bottom-0 z-30 flex flex-row gap-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(19,74,120,0.10)] backdrop-blur sm:static sm:z-auto sm:mt-8 sm:flex-row sm:justify-between sm:border-t sm:border-slate-100 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-6 sm:shadow-none sm:backdrop-blur-none">
+                <div className="jaf-form-actions fixed inset-x-0 bottom-0 z-30 flex flex-row gap-3 border-t border-slate-200 bg-white/96 px-4 py-3 shadow-[0_-10px_28px_rgba(15,45,74,0.12)] backdrop-blur-sm pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:z-auto sm:mt-8 sm:justify-between sm:border-t sm:border-slate-100 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-6 sm:shadow-none sm:backdrop-blur-none">
                   <button
                     type="button"
                     onClick={handlePrevious}
                     disabled={step === 0}
                     className={cx(
-                      "inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm sm:px-6 font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a5d96]/40 sm:h-11 sm:flex-none sm:min-w-[130px]",
-                      step === 0 && "cursor-not-allowed opacity-50 hover:bg-white"
+                      "inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-600 transition-colors hover:border-slate-400 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a5d96]/35 sm:h-11 sm:min-w-[8.5rem] sm:flex-none sm:px-6",
+                      step === 0 && "cursor-not-allowed opacity-45 hover:border-slate-300 hover:bg-white"
                     )}
                   >
                     <FiArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -307,7 +319,7 @@ const JobApplicationForm = () => {
                     disabled={isLast && submitting}
                     aria-busy={isLast && submitting}
                     className={cx(
-                      "inline-flex h-12 flex-[1.4] items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold text-white sm:px-6 shadow-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 sm:h-11 sm:flex-none sm:min-w-[170px]",
+                      "inline-flex h-12 min-w-0 flex-[1.35] items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold text-white shadow-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 sm:h-11 sm:min-w-[9.5rem] sm:flex-none sm:px-6",
                       isLast
                         ? "bg-[#ee6c2a] hover:bg-[#d95d1f] focus-visible:ring-[#ee6c2a]/50"
                         : "bg-[#1a5d96] hover:bg-[#134a78] focus-visible:ring-[#1a5d96]/50",

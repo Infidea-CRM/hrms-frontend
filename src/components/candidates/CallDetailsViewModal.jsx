@@ -209,7 +209,12 @@ const formatCallHistory = (callDurationHistory) => {
 
   // Define all view fields in a flat array
   const viewFields = [
-    { label: "Candidate ID", key: "candidateId", value: call._id, show: () => call._id },
+    {
+      label: "Candidate ID",
+      key: "candidateId",
+      value: call.infideaCandidateId || call._id,
+      show: () => call.infideaCandidateId || call._id,
+    },
     { label: "Candidate Name", key: "customerName", value: call.name },
     { label: "Phone Number", key: "phoneNumber", value: call.mobileNo },
     { label: "WhatsApp Number", key: "whatsappNumber", value: call.whatsappNo},
